@@ -34,7 +34,7 @@
           <h1 class="text-lg font-bold text-white leading-tight flex items-center gap-2 flex-wrap">
             PROG FLYERS
           </h1>
-          <p class="text-xs text-slate-400">extracteur d'article d'un flyers pour prog caisse by samy</p>
+          <p class="text-xs text-slate-400">Extracteur d'articles d'un flyer pour prog caisse by Samy</p>
         </div>
       </div>
       <div class="text-xs text-slate-400">
@@ -371,7 +371,7 @@
           <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">3</span>
           <div>
             <h2 class="text-base font-bold text-white">Exporter la programmation</h2>
-            <p class="text-xs text-slate-400">CSV (prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet (schéma officiel).</p>
+            <p class="text-xs text-slate-400">CSV (prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 sans BOM</strong>) ou JSON Popina complet (schéma officiel).</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-3">
@@ -1001,7 +1001,7 @@
         const p2 = Math.round((parseFloat(it.priceTakeaway) || 0) * 100);
         return ['', g, f, d, '', '', p1, p2, '', '', '', '', '', '', ''].join(';');
       });
-      return [header, ...rows].join('\r\n');
+      return [header, ...rows].join('\r\n') + '\r\n';
     }
 
     // Build FULL official Popina JSON matching MASCI DISTRIBUTION_2.json
@@ -1329,7 +1329,7 @@
 
     document.getElementById('downloadCsvBtn').addEventListener('click', () => {
       const base = (document.getElementById('shopName').value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
-      triggerDownload('\uFEFF' + buildCsv(), `${base}.csv`, 'text/csv;charset=utf-8;');
+      triggerDownload(buildCsv(), `${base}.csv`, 'text/csv;charset=utf-8;');
     });
 
     // Init
