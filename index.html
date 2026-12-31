@@ -1083,12 +1083,12 @@
         };
       });
 
-      const categories = macroCats.map((mc, mcIdx) => {
+      const categories = macroCats.map((mc) => {
         const catItems = jsonItems.filter(ji => ji.macro_category.client_id === mc.client_id);
         return {
           client_id: uuid(),
           name: mc.name,
-          index: mcIdx,
+          index: 0,
           number_of_columns: 2,
           number_of_lines: 8,
           positions: catItems.map((ci, idx) => ({
