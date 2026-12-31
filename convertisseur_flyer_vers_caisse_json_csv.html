@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertisseur Flyer → Caisse (JSON / CSV)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for table and preview */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drop-zone-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm">
+                        <i data-lucide="scan-line" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Convertisseur Flyer → Caisse</h1>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                100% local dans votre navigateur
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-0.5">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON) ou TSV (CSV)</p>
+                    </div>
+                </div>
+
+                <!-- Establishment Name Quick Setting -->
+                <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <i data-lucide="store" class="w-4 h-4 text-slate-400"></i>
+                    <label for="establishmentName" class="text-xs font-medium text-slate-500 whitespace-nowrap">Établissement :</label>
+                    <input type="text" id="establishmentName" value="MON RESTAURANT" placeholder="Ex: MASCI"
+                        class="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none w-36 sm:w-44">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Section 1: Import Zone & Manual Input -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Tabs -->
+            <div class="flex border-b border-slate-200 bg-slate-50/50 px-4 pt-3 gap-2">
+                <button id="tabFile" onclick="switchInputTab('file')"
+                    class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-blue-600 text-blue-600 bg-white transition-colors">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    Importer un Flyer (PDF / Image)
+                </button>
+                <button id="tabText" onclick="switchInputTab('text')"
+                    class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-colors">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    Coller du texte manuellement
+                </button>
+            </div>
+
+            <!-- Tab Content: File Upload -->
+            <div id="contentFile" class="p-6">
+                <div id="dropZone"
+                    class="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center hover:border-blue-400 hover:bg-slate-50 transition-all cursor-pointer relative">
+                    <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <div class="flex flex-col items-center justify-center gap-3">
+                        <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="image-plus" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-base font-semibold text-slate-800">Glissez-déposez votre flyer ici</p>
+                            <p class="text-sm text-slate-500 mt-1">ou cliquez pour parcourir vos fichiers (.pdf, .png, .jpg, .jpeg, .webp)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OCR Progress Bar -->
+                <div id="ocrProgressContainer" class="hidden mt-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="loader-2" class="w-4 h-4 text-blue-600 animate-spin"></i>
+                            <span id="ocrStatusText" class="text-sm font-medium text-slate-700">Initialisation...</span>
+                        </div>
+                        <span id="ocrPercentText" class="text-sm font-bold text-blue-600">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="ocrProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Flyer Visual Preview -->
+                <div id="flyerPreviewWrapper" class="hidden mt-5 border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="eye" class="w-4 h-4 text-slate-500"></i>
+                            <span class="text-sm font-medium text-slate-700" id="previewFileName">Aperçu du flyer</span>
+                        </div>
+                        <button onclick="toggleFlyerPreview()" class="text-xs font-medium text-blue-600 hover:text-blue-700 px-2.5 py-1 rounded-lg hover:bg-blue-50 transition-colors" id="togglePreviewBtn">
+                            Masquer l'aperçu
+                        </button>
+                    </div>
+                    <div id="flyerPreviewContent" class="p-4 bg-slate-100/50 flex flex-col items-center gap-4 max-h-96 overflow-y-auto">
+                        <!-- Rendered images/canvases injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Manual Text -->
+            <div id="contentText" class="hidden p-6 space-y-4">
+                <div>
+                    <label for="manualTextInput" class="block text-sm font-medium text-slate-700 mb-2">
+                        Collez le texte brut de votre carte (une ligne par article ou catégorie) :
+                    </label>
+                    <textarea id="manualTextInput" rows="7"
+                        placeholder="PIZZAS&#10;Marguerite 13,00€&#10;La Masci 16€&#10;4 Fromages 15.00&#10;&#10;BOISSONS&#10;Coca Cola 33cl 3,50€&#10;Bière Pression Blonde 50cl 6,00€&#10;Expresso 1,60"
+                        class="w-full rounded-xl border border-slate-300 p-3.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"></textarea>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs text-slate-500">
+                        Astuce : Les lignes sans prix en majuscules sont détectées comme catégories. La TVA (20% alcool) et le lieu (Bar / Cuisine) sont attribués automatiquement.
+                    </p>
+                    <button onclick="parseManualText()"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        Analyser ce texte
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Verification & Editing Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h2 class="text-lg font-bold text-slate-900">Vérification et modification des articles</h2>
+                        <span id="selectedCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            0 sélectionné(s)
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Corrigez les noms, prix, catégories, TVA ou lieux de préparation avant l'exportation.</p>
+                </div>
+
+                <!-- Table Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleSelectAll()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                        <span id="selectAllLabel">Tout désélectionner</span>
+                    </button>
+                    <button onclick="loadExamples()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-xl hover:bg-blue-100 transition-colors">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        Charger des exemples
+                    </button>
+                    <button onclick="resetItems()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl hover:bg-red-100 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        Réinitialiser
+                    </button>
+                    <button onclick="addEmptyItem()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors shadow-sm">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        Ajouter un article
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Wrapper -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                            <th class="py-3 px-4 w-12 text-center">Incl.</th>
+                            <th class="py-3 px-3 min-w-[150px]">Catégorie</th>
+                            <th class="py-3 px-3 min-w-[220px]">Nom de l'article</th>
+                            <th class="py-3 px-3 w-32">Prix (€)</th>
+                            <th class="py-3 px-3 w-32">TVA</th>
+                            <th class="py-3 px-3 w-32">Lieu</th>
+                            <th class="py-3 px-4 w-16 text-center">Suppr.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Dynamic rows injected here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="py-12 px-4 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-700">Aucun article dans la liste</p>
+                <p class="text-xs text-slate-500 mt-1">Importez un flyer, collez du texte ou cliquez sur « Charger des exemples ».</p>
+            </div>
+        </section>
+
+        <!-- Section 3: Export Actions & Code Preview -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Exporter la programmation</h2>
+                    <p class="text-sm text-slate-500">Choisissez le format adapté à votre logiciel de caisse.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="downloadPopinaJSON()"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all">
+                        <i data-lucide="file-json" class="w-4 h-4"></i>
+                        Télécharger JSON (Popina)
+                    </button>
+                    <button onclick="downloadTSV()"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        Télécharger CSV (TSV)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Code Preview Accordion -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer" onclick="toggleCodePreview()">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="code-2" class="w-4 h-4 text-slate-500"></i>
+                        <span class="text-sm font-semibold text-slate-700">Aperçu du code généré</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="event.stopPropagation(); setPreviewFormat('json')" id="btnPreviewJson"
+                            class="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white transition-colors">
+                            JSON Popina
+                        </button>
+                        <button onclick="event.stopPropagation(); setPreviewFormat('tsv')" id="btnPreviewTsv"
+                            class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition-colors">
+                            CSV (TSV)
+                        </button>
+                        <button onclick="event.stopPropagation(); copyPreviewCode()"
+                            class="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Copier
+                        </button>
+                        <i data-lucide="chevron-down" id="previewChevron" class="w-4 h-4 text-slate-500 transition-transform"></i>
+                    </div>
+                </div>
+                <div id="codePreviewBox" class="hidden border-t border-slate-200 bg-slate-900">
+                    <pre id="codePreviewContent" class="p-4 text-xs text-slate-100 font-mono overflow-x-auto max-h-96 leading-relaxed"></pre>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Traitement 100% côté client (PDF.js & Tesseract.js) — Aucune donnée n'est envoyée sur un serveur.</p>
+            <p>Compatible GitHub Pages</p>
+        </div>
+    </footer>
+
+    <script>
+        // ============================================================
+        // INITIALIZATION & GLOBAL STATE
+        // ============================================================
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // Fixed Popina Tax IDs (exact match with user's reference JSON)
+        const POPINA_TAXES = {
+            '10': { id: '78de92d2-57ce-4998-8faf-364a806052ec', name: 'TVA 10%', percentage: 1000 },
+            '20': { id: 'A58D3A44-34B1-46FC-8481-8101542DA4DE', name: 'TVA 20%', percentage: 2000 },
+            '5.5': { id: '3515EF97-8B72-4AEF-A3EF-8954E240D11A', name: 'TVA 5,5%', percentage: 550 }
+        };
+
+        let items = [];
+        let previewFormat = 'json';
+        let isCodePreviewOpen = false;
+        let isFlyerPreviewVisible = true;
+
+        // Helper: Generate UUID v4
+        function generateUUID() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Helper: Toast Notification (never uses alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Initialize icons & render empty state on load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupDragAndDrop();
+            renderTable();
+            document.getElementById('establishmentName').addEventListener('input', () => {
+                if (isCodePreviewOpen) updateCodePreview();
+            });
+        });
+
+        // ============================================================
+        // UI TABS & PREVIEW TOGGLES
+        // ============================================================
+        function switchInputTab(tab) {
+            const tabFile = document.getElementById('tabFile');
+            const tabText = document.getElementById('tabText');
+            const contentFile = document.getElementById('contentFile');
+            const contentText = document.getElementById('contentText');
+
+            if (tab === 'file') {
+                tabFile.className = 'flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-blue-600 text-blue-600 bg-white transition-colors';
+                tabText.className = 'flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-colors';
+                contentFile.classList.remove('hidden');
+                contentText.classList.add('hidden');
+            } else {
+                tabText.className = 'flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-blue-600 text-blue-600 bg-white transition-colors';
+                tabFile.className = 'flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-colors';
+                contentText.classList.remove('hidden');
+                contentFile.classList.add('hidden');
+            }
+        }
+
+        function toggleFlyerPreview() {
+            const content = document.getElementById('flyerPreviewContent');
+            const btn = document.getElementById('togglePreviewBtn');
+            isFlyerPreviewVisible = !isFlyerPreviewVisible;
+            if (isFlyerPreviewVisible) {
+                content.classList.remove('hidden');
+                btn.textContent = "Masquer l'aperçu";
+            } else {
+                content.classList.add('hidden');
+                btn.textContent = "Afficher l'aperçu";
+            }
+        }
+
+        // ============================================================
+        // DRAG & DROP / FILE HANDLING (PDF.js + Tesseract.js)
+        // ============================================================
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drop-zone-active');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drop-zone-active');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+        }
+
+        function updateProgress(text, percent) {
+            const container = document.getElementById('ocrProgressContainer');
+            container.classList.remove('hidden');
+            document.getElementById('ocrStatusText').textContent = text;
+            const p = Math.min(100, Math.max(0, Math.round(percent)));
+            document.getElementById('ocrPercentText').textContent = p + '%';
+            document.getElementById('ocrProgressBar').style.width = p + '%';
+        }
+
+        async function handleFile(file) {
+            const validTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
+            if (!validTypes.includes(file.type) && !file.name.match(/\.(pdf|png|jpe?g|webp)$/i)) {
+                showToast('Format non supporté. Utilisez PDF, PNG, JPG ou WEBP.', 'error');
+                return;
+            }
+
+            const previewWrapper = document.getElementById('flyerPreviewWrapper');
+            const previewContent = document.getElementById('flyerPreviewContent');
+            document.getElementById('previewFileName').textContent = file.name;
+            previewContent.innerHTML = '';
+            previewWrapper.classList.remove('hidden');
+            isFlyerPreviewVisible = true;
+            previewContent.classList.remove('hidden');
+            document.getElementById('togglePreviewBtn').textContent = "Masquer l'aperçu";
+
+            try {
+                let imageSources = [];
+
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    updateProgress('Conversion du PDF en images...', 5);
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const numPages = pdf.numPages;
+
+                    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                        updateProgress(`Rendu de la page ${pageNum}/${numPages}...`, (pageNum / numPages) * 20);
+                        const page = await pdf.getPage(pageNum);
+                        const viewport = page.getViewport({ scale: 2.0 }); // High res for better OCR
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+                        canvas.className = 'max-w-full h-auto rounded-lg shadow border border-slate-200 bg-white';
+                        previewContent.appendChild(canvas);
+                        imageSources.push(canvas);
+                    }
+                } else {
+                    const imgUrl = URL.createObjectURL(file);
+                    const img = document.createElement('img');
+                    img.src = imgUrl;
+                    img.className = 'max-w-full h-auto rounded-lg shadow border border-slate-200 bg-white';
+                    previewContent.appendChild(img);
+                    imageSources.push(imgUrl);
+                }
+
+                // Run Tesseract OCR (French)
+                updateProgress('Démarrage de la reconnaissance de texte (OCR Français)...', 25);
+                let fullText = '';
+
+                const worker = await Tesseract.createWorker('fra', 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            updateProgress('Extraction du texte en cours...', 25 + m.progress * 70);
+                        } else if (m.status === 'loading language traineddata') {
+                            updateProgress('Chargement du dictionnaire français...', 15 + m.progress * 10);
+                        }
+                    }
+                });
+
+                for (let i = 0; i < imageSources.length; i++) {
+                    if (imageSources.length > 1) {
+                        updateProgress(`Lecture OCR page ${i + 1}/${imageSources.length}...`, 25 + (i / imageSources.length) * 70);
+                    }
+                    const { data: { text } } = await worker.recognize(imageSources[i]);
+                    fullText += text + '\n';
+                }
+
+                await worker.terminate();
+                updateProgress('Analyse des articles terminée !', 100);
+
+                // Parse extracted text
+                const addedCount = parseRawText(fullText);
+                if (addedCount > 0) {
+                    showToast(`${addedCount} article(s) détecté(s) avec succès !`, 'success');
+                } else {
+                    showToast("Aucun prix détecté automatiquement. Essayez de coller le texte ou d'ajouter manuellement.", 'warning');
+                }
+
+                // Also put raw text in manual tab for user inspection
+                document.getElementById('manualTextInput').value = fullText.trim();
+
+            } catch (err) {
+                console.error(err);
+                showToast('Erreur lors du traitement du fichier : ' + err.message, 'error');
+                updateProgress('Erreur lors du traitement.', 0);
+            }
+        }
+
+        // ============================================================
+        // SMART PARSER (CATEGORIES, PRICES, VAT, PREP PLACE)
+        // ============================================================
+        function detectVat(name, category) {
+            const combined = (name + ' ' + category).toLowerCase();
+            const alcoholKeywords = [
+                'bière', 'biere', 'pression', 'vin', 'rosé', 'rouge', 'blanc',
+                'cocktail', 'spritz', 'rhum', 'vodka', 'whisky', 'gin', 'pastis',
+                'ricard', 'kir', 'apéro', 'apero', 'digestif', 'champagne', 'prosecco',
+                'ichnusa', 'flea', 'alcool', 'heineken', 'desperados', 'corona'
+            ];
+            if (alcoholKeywords.some(kw => combined.includes(kw))) {
+                return '20';
+            }
+            return '10';
+        }
+
+        function detectPlace(name, category) {
+            const combined = (name + ' ' + category).toLowerCase();
+            const barKeywords = [
+                'boisson', 'bs ', 'café', 'cafe', 'expresso', 'cappuccino', 'thé', 'the',
+                'eau', 'coca', 'cola', 'fanta', 'sprite', 'oasis', 'orangina', 'soda',
+                'jus', 'sirop', 'bière', 'biere', 'vin', 'alcool', 'pression', 'limonata',
+                'gassosa', 'chinotto', 'estathé', 'estathe', 'chocolat chaud', 'noisette',
+                'deca', 'décaféiné', 'cocktail', 'kir', 'capri sun', 'icetea', 'ice tea',
+                'fuze', 'fuzz', 'flea', 'ichnusa'
+            ];
+            if (barKeywords.some(kw => combined.includes(kw))) {
+                return 'Bar';
+            }
+            return 'Cuisine';
+        }
+
+        function parseManualText() {
+            const rawText = document.getElementById('manualTextInput').value;
+            if (!rawText.trim()) {
+                showToast('Veuillez coller du texte avant de lancer l\'analyse.', 'warning');
+                return;
+            }
+            const count = parseRawText(rawText);
+            if (count > 0) {
+                showToast(`${count} article(s) ajouté(s) depuis le texte !`, 'success');
+            } else {
+                showToast('Aucun article avec prix trouvé dans le texte.', 'warning');
+            }
+        }
+
+        function parseRawText(text) {
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 1);
+            let currentCategory = 'GÉNÉRAL';
+            let addedCount = 0;
+
+            // Regex to match prices like 12,50€, 12.50 €, 12€, 12,50, 12.50
+            const priceRegex = /(\d{1,4}(?:[.,]\d{1,2})?)\s*€?$/;
+            const priceWithEuroRegex = /(\d{1,4}(?:[.,]\d{1,2})?)\s*€/;
+
+            for (let line of lines) {
+                // Clean common OCR artifacts
+                line = line.replace(/[|_•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+                if (line.length < 2) continue;
+
+                let match = line.match(priceWithEuroRegex) || line.match(priceRegex);
+
+                // Ensure the matched number looks like a valid price at the end or separated by space
+                if (match && match.index > 1) {
+                    const rawPrice = match[1].replace(',', '.');
+                    const priceVal = parseFloat(rawPrice);
+
+                    if (!isNaN(priceVal) && priceVal > 0 && priceVal < 500) {
+                        // Extract name before the price
+                        let name = line.substring(0, match.index).trim();
+                        // Remove trailing dots, dashes, colons
+                        name = name.replace(/[\.\-:,]+$/, '').trim();
+
+                        if (name.length >= 2) {
+                            const vat = detectVat(name, currentCategory);
+                            const place = detectPlace(name, currentCategory);
+                            items.push({
+                                id: generateUUID(),
+                                selected: true,
+                                category: currentCategory,
+                                name: name,
+                                price: priceVal,
+                                vat: vat,
+                                place: place
+                            });
+                            addedCount++;
+                            continue;
+                        }
+                    }
+                }
+
+                // If no price matched, check if it looks like a category header
+                const isUpper = line === line.toUpperCase() && /[A-ZÀ-ÿ]/.test(line);
+                const isShort = line.length >= 3 && line.length <= 32 && !/\d{3,}/.test(line);
+                if (isUpper && isShort) {
+                    currentCategory = line.replace(/[:\-]+$/, '').trim();
+                }
+            }
+
+            renderTable();
+            return addedCount;
+        }
+
+        // ============================================================
+        // TABLE RENDERING & CRUD OPERATIONS
+        // ============================================================
+        function renderTable() {
+            const tbody = document.getElementById('itemsTableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (items.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                items.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+                    tr.className = item.selected
+                        ? 'hover:bg-slate-50/80 transition-colors'
+                        : 'bg-slate-50/50 opacity-60 hover:opacity-100 transition-all';
+
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-4 text-center">
+                            <input type="checkbox" ${item.selected ? 'checked' : ''}
+                                onchange="updateItem(${index}, 'selected', this.checked)"
+                                class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="text" value="${escapeAttr(item.category)}"
+                                onchange="updateItem(${index}, 'category', this.value)"
+                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="text" value="${escapeAttr(item.name)}"
+                                onchange="updateItem(${index}, 'name', this.value)"
+                                class="w-full px-2.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="number" step="0.01" min="0" value="${Number(item.price).toFixed(2)}"
+                                onchange="updateItem(${index}, 'price', parseFloat(this.value) || 0)"
+                                class="w-full px-2.5 py-1.5 text-sm font-semibold text-right rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <select onchange="updateItem(${index}, 'vat', this.value)"
+                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white cursor-pointer">
+                                <option value="10" ${item.vat === '10' ? 'selected' : ''}>10%</option>
+                                <option value="5.5" ${item.vat === '5.5' ? 'selected' : ''}>5,5%</option>
+                                <option value="20" ${item.vat === '20' ? 'selected' : ''}>20%</option>
+                            </select>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <select onchange="updateItem(${index}, 'place', this.value)"
+                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white cursor-pointer">
+                                <option value="Cuisine" ${item.place === 'Cuisine' ? 'selected' : ''}>Cuisine</option>
+                                <option value="Bar" ${item.place === 'Bar' ? 'selected' : ''}>Bar</option>
+                            </select>
+                        </td>
+                        <td class="py-2.5 px-4 text-center">
+                            <button onclick="deleteItem(${index})" title="Supprimer l'article"
+                                class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            updateSelectedCount();
+            lucide.createIcons();
+            if (isCodePreviewOpen) updateCodePreview();
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function updateItem(index, field, value) {
+            if (items[index]) {
+                items[index][field] = value;
+                if (field === 'selected') {
+                    renderTable();
+                } else {
+                    if (isCodePreviewOpen) updateCodePreview();
+                }
+            }
+        }
+
+        function deleteItem(index) {
+            items.splice(index, 1);
+            renderTable();
+        }
+
+        function addEmptyItem() {
+            const lastCat = items.length > 0 ? items[items.length - 1].category : 'GÉNÉRAL';
+            items.push({
+                id: generateUUID(),
+                selected: true,
+                category: lastCat,
+                name: 'Nouvel article',
+                price: 0.00,
+                vat: '10',
+                place: 'Cuisine'
+            });
+            renderTable();
+        }
+
+        function updateSelectedCount() {
+            const count = items.filter(i => i.selected).length;
+            document.getElementById('selectedCountBadge').textContent = `${count} sélectionné(s)`;
+            const allSelected = items.length > 0 && count === items.length;
+            document.getElementById('selectAllLabel').textContent = allSelected ? 'Tout désélectionner' : 'Tout sélectionner';
+        }
+
+        function toggleSelectAll() {
+            if (items.length === 0) return;
+            const allSelected = items.every(i => i.selected);
+            items.forEach(i => i.selected = !allSelected);
+            renderTable();
+        }
+
+        function resetItems() {
+            if (items.length === 0) return;
+            items = [];
+            renderTable();
+            showToast('Liste réinitialisée.', 'info');
+        }
+
+        function loadExamples() {
+            items = [
+                { id: generateUUID(), selected: true, category: 'PIZZAS', name: 'Marguerite', price: 13.00, vat: '10', place: 'Cuisine' },
+                { id: generateUUID(), selected: true, category: 'PIZZAS', name: 'La Masci', price: 16.00, vat: '10', place: 'Cuisine' },
+                { id: generateUUID(), selected: true, category: 'PIZZAS', name: '4 Fromages', price: 15.00, vat: '10', place: 'Cuisine' },
+                { id: generateUUID(), selected: true, category: 'DESSERTS', name: 'Tiramisu', price: 4.50, vat: '10', place: 'Cuisine' },
+                { id: generateUUID(), selected: true, category: 'DESSERTS', name: 'Panna Cotta', price: 4.50, vat: '10', place: 'Cuisine' },
+                { id: generateUUID(), selected: true, category: 'BOISSONS FRAÎCHES', name: 'Coca Cola 33 cl', price: 3.50, vat: '10', place: 'Bar' },
+                { id: generateUUID(), selected: true, category: 'BOISSONS FRAÎCHES', name: 'Eau plate 50 cl', price: 3.00, vat: '10', place: 'Bar' },
+                { id: generateUUID(), selected: true, category: 'BOISSONS CHAUDES', name: 'Expresso', price: 1.60, vat: '10', place: 'Bar' },
+                { id: generateUUID(), selected: true, category: 'ALCOOLS', name: 'Bière Pression Blonde 25 cl', price: 3.50, vat: '20', place: 'Bar' },
+                { id: generateUUID(), selected: true, category: 'ALCOOLS', name: 'Bière Pression Blonde 50 cl', price: 6.00, vat: '20', place: 'Bar' }
+            ];
+            renderTable();
+            showToast('Exemples chargés ! Vous pouvez les modifier ou exporter directement.', 'success');
+        }
+
+        // ============================================================
+        // EXPORT 1: POPINA JSON GENERATOR
+        // ============================================================
+        function buildPopinaJSON() {
+            const selectedItems = items.filter(i => i.selected);
+            const establishment = (document.getElementById('establishmentName').value || 'MON ETABLISSEMENT').trim();
+            const nowISO = new Date().toISOString();
+
+            // Build unique macro_categories
+            const uniqueCategories = [...new Set(selectedItems.map(i => (i.category || 'GÉNÉRAL').trim()))];
+            const macroCategories = [];
+            const categoryMap = {}; // categoryName -> client_id
+
+            uniqueCategories.forEach((catName, idx) => {
+                const catId = generateUUID();
+                categoryMap[catName] = catId;
+                const isDrink = /boisson|bar|café|cafe|alcool|bière|biere|vin|soda/i.test(catName);
+                macroCategories.push({
+                    client_id: catId,
+                    name: catName,
+                    index: idx,
+                    color: idx % 8,
+                    image: isDrink ? 'coldDrink' : 'mainCourse',
+                    preparation_step_index: null,
+                    number_of_categories: 8
+                });
+            });
+
+            // Build items, places arrays, and card positions
+            const popinaItems = [];
+            const barItemIds = [];
+            const cuisineItemIds = [];
+            const positionsByCategory = {}; // catId -> array of positions
+
+            uniqueCategories.forEach(catName => {
+                positionsByCategory[categoryMap[catName]] = [];
+            });
+
+            selectedItems.forEach(item => {
+                const itemId = generateUUID();
+                const catName = (item.category || 'GÉNÉRAL').trim();
+                const catId = categoryMap[catName];
+                const taxInfo = POPINA_TAXES[item.vat] || POPINA_TAXES['10'];
+                const isBar = item.place === 'Bar';
+                const priceCents = Math.round((Number(item.price) || 0) * 100);
+
+                if (isBar) {
+                    barItemIds.push(itemId);
+                } else {
+                    cuisineItemIds.push(itemId);
+                }
+
+                popinaItems.push({
+                    name: item.name,
+                    client_id: itemId,
+                    modular_price: false,
+                    preparation_step_index: isBar ? 0 : -1,
+                    screen_name: null,
+                    kitchen_name: null,
+                    sku: null,
+                    date_creation: nowISO,
+                    barcode: null,
+                    is_weight_price: false,
+                    kilo_price: 0.0,
+                    item_is_limodade: false,
+                    option_categories: [],
+                    prices: [
+                        {
+                            client_id: generateUUID(),
+                            name: null,
+                            amount: priceCents,
+                            price_type: 0,
+                            tax: {
+                                client_id: taxInfo.id
+                            }
+                        }
+                    ],
+                    macro_category: {
+                        client_id: catId
+                    },
+                    shared_option_categories: []
+                });
+
+                const catPositions = positionsByCategory[catId];
+                catPositions.push({
+                    client_id: generateUUID(),
+                    highlight_level: 0,
+                    brightness_level: 0,
+                    alternate_color: -1,
+                    index: catPositions.length,
+                    item: {
+                        client_id: itemId
+                    }
+                });
+            });
+
+            const cardCategories = macroCategories.map((mc, idx) => ({
+                client_id: generateUUID(),
+                name: mc.name,
+                index: idx,
+                number_of_columns: 2,
+                number_of_lines: 8,
+                positions: positionsByCategory[mc.client_id] || [],
+                macro_category: {
+                    client_id: mc.client_id
+                }
+            }));
+
+            return {
+                name: establishment,
+                locale: 'fr_FR',
+                last_update: nowISO,
+                ticket_name: establishment,
+                taxes: [
+                    { client_id: POPINA_TAXES['10'].id, name: POPINA_TAXES['10'].name, percentage: POPINA_TAXES['10'].percentage },
+                    { client_id: POPINA_TAXES['20'].id, name: POPINA_TAXES['20'].name, percentage: POPINA_TAXES['20'].percentage },
+                    { client_id: POPINA_TAXES['5.5'].id, name: POPINA_TAXES['5.5'].name, percentage: POPINA_TAXES['5.5'].percentage }
+                ],
+                macro_categories: macroCategories,
+                payment_methods: [
+                    { client_id: 'F3DD06FF-71CE-4800-92C7-BAFCF6D3A5E7', name: 'Espèces', mode: 0, index: 0, enabled: true, change: true, drawer: true, should_print: false },
+                    { client_id: 'AFEA6F7D-3697-4BE3-BD94-372B046F483A', name: 'Carte de crédit', mode: 1, index: 1, enabled: true, change: false, drawer: false, should_print: false },
+                    { client_id: '06AC959D-5A58-45F9-8894-62543F1814C7', name: 'Titre restaurant', mode: 2, index: 2, enabled: true, change: false, drawer: true, should_print: true },
+                    { client_id: '0E59B53C-1D23-419D-8ECC-1ED878E82866', name: 'Chèque', mode: 3, index: 3, enabled: true, change: false, drawer: true, should_print: false }
+                ],
+                items: popinaItems,
+                printers: [
+                    {
+                        client_id: '1ea0f747-dc40-4c29-8671-21affaf455fa',
+                        creation_date: nowISO,
+                        ip_address: '',
+                        is_usb: null,
+                        is_bluetooth: false,
+                        is_virtual: true,
+                        is_customer_display: false,
+                        is_reverse: false,
+                        mac: 'F5B2115C-D32A-4F40-BE50-01C8B21FD91C',
+                        device_id: null,
+                        model: 'virtual',
+                        name: 'Imprimante Virtuelle',
+                        port: 9100
+                    }
+                ],
+                places: [
+                    {
+                        client_id: 'CBC89272-5DC4-4E60-B2E4-A0650E41822F',
+                        creation_date: nowISO,
+                        name: 'Bar',
+                        shloud_print_all_items: false,
+                        printer_id: null,
+                        should_print_unknown_items: false,
+                        items: barItemIds
+                    },
+                    {
+                        client_id: '5F6F94EC-19FE-44DA-B5AF-89894AC340E4',
+                        creation_date: nowISO,
+                        name: 'Cuisine',
+                        shloud_print_all_items: false,
+                        printer_id: null,
+                        should_print_unknown_items: false,
+                        items: cuisineItemIds
+                    }
+                ],
+                place_printer_links: [],
+                cards: [
+                    {
+                        client_id: generateUUID(),
+                        name: 'Carte',
+                        categories: cardCategories,
+                        selections: [],
+                        menus: []
+                    }
+                ],
+                people: [
+                    {
+                        client_id: '4AC6F559-74DB-45ED-AAB8-14B9DAAC6851',
+                        name: 'Gérant',
+                        password: null,
+                        pass_key: null,
+                        is_root: true,
+                        right_person: true,
+                        right_till: true,
+                        right_report: true,
+                        right_all_orders: true,
+                        right_apply_discount: true,
+                        right_card: true
+                    }
+                ],
+                rooms: [
+                    {
+                        client_id: '014FB172-5E2D-49F2-8CB3-46F8F96EA6A2',
+                        name: 'Salle 1',
+                        type: 0,
+                        price_type: 0,
+                        index: 1,
+                        enabled: true,
+                        date_creation: nowISO,
+                        tables: []
+                    },
+                    {
+                        client_id: 'D403C194-E0D4-40C4-AEA6-09E751B7F14A',
+                        name: 'Comptoir',
+                        type: 1,
+                        price_type: 2,
+                        index: 2,
+                        enabled: true,
+                        date_creation: nowISO,
+                        tables: []
+                    }
+                ],
+                price_types: [
+                    { client_id: '5730074E-AEAB-412B-90F8-7655D31168B5', name: 'Normal', price_type: 0, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+                    { client_id: 'E6D99B0E-0145-40DF-941A-FA1C2F1AE554', name: 'A emporter', price_type: 3, enabled: true, date_begin: null, date_end: null, price_type_times: [] }
+                ]
+            };
+        }
+
+        // ============================================================
+        // EXPORT 2: CSV / TSV GENERATOR (15 TAB-SEPARATED COLUMNS)
+        // ============================================================
+        function buildTSV() {
+            const selectedItems = items.filter(i => i.selected);
+            const header = '#PLU\tGROUP\tDEPT\tDESCRIPTION\tLONG_DESCRIPTION\tKP_PLU_NOTES\tPRICE_1\tPRICE_2\tPRICE_3\tPRICE_4\tPRICE_5\tPRICE_6\tBARCODE\tPREFERED\tON_TDE';
+            const rows = [header];
+
+            selectedItems.forEach(item => {
+                const catUpper = (item.category || 'GENERAL').toUpperCase().replace(/\t/g, ' ').trim();
+                const desc = (item.name || '').replace(/\t/g, ' ').trim();
+                const priceNum = Number(item.price) || 0;
+                const priceCents = Math.round(priceNum * 100);
+                const priceComma = priceNum.toFixed(2).replace('.', ',');
+
+                const cols = [
+                    '',          // 0: #PLU
+                    catUpper,    // 1: GROUP
+                    catUpper,    // 2: DEPT
+                    desc,        // 3: DESCRIPTION
+                    '',          // 4: LONG_DESCRIPTION
+                    '',          // 5: KP_PLU_NOTES
+                    priceCents,  // 6: PRICE_1 (centimes)
+                    '',          // 7: PRICE_2
+                    '',          // 8: PRICE_3
+                    '',          // 9: PRICE_4
+                    '',          // 10: PRICE_5
+                    priceComma,  // 11: PRICE_6 (virgule)
+                    '',          // 12: BARCODE
+                    '',          // 13: PREFERED
+                    ''           // 14: ON_TDE
+                ];
+                rows.push(cols.join('\t'));
+            });
+
+            return rows.join('\n');
+        }
+
+        // Helper: Safe filename
+        function getSafeFileName() {
+            const name = (document.getElementById('establishmentName').value || 'prog_caisse').trim();
+            return name.replace(/[^a-zA-Z0-9_\- ]+/g, '').replace(/\s+/g, '_');
+        }
+
+        // Download helper
+        function triggerDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadPopinaJSON() {
+            if (items.filter(i => i.selected).length === 0) {
+                showToast('Veuillez sélectionner au moins un article à exporter.', 'warning');
+                return;
+            }
+            const data = buildPopinaJSON();
+            const jsonStr = JSON.stringify(data, null, 2);
+            const filename = `${getSafeFileName()}_popina.json`;
+            triggerDownload(jsonStr, filename, 'application/json;charset=utf-8');
+            showToast(`Fichier ${filename} téléchargé !`, 'success');
+        }
+
+        function downloadTSV() {
+            if (items.filter(i => i.selected).length === 0) {
+                showToast('Veuillez sélectionner au moins un article à exporter.', 'warning');
+                return;
+            }
+            const tsvStr = buildTSV();
+            const filename = `prog_${getSafeFileName()}.csv`;
+            triggerDownload(tsvStr, filename, 'text/tab-separated-values;charset=utf-8');
+            showToast(`Fichier ${filename} téléchargé !`, 'success');
+        }
+
+        // ============================================================
+        // CODE PREVIEW SECTION
+        // ============================================================
+        function toggleCodePreview() {
+            const box = document.getElementById('codePreviewBox');
+            const chevron = document.getElementById('previewChevron');
+            isCodePreviewOpen = !isCodePreviewOpen;
+            if (isCodePreviewOpen) {
+                box.classList.remove('hidden');
+                chevron.style.transform = 'rotate(180deg)';
+                updateCodePreview();
+            } else {
+                box.classList.add('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function setPreviewFormat(fmt) {
+            previewFormat = fmt;
+            const btnJson = document.getElementById('btnPreviewJson');
+            const btnTsv = document.getElementById('btnPreviewTsv');
+
+            if (fmt === 'json') {
+                btnJson.className = 'px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white transition-colors';
+                btnTsv.className = 'px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition-colors';
+            } else {
+                btnTsv.className = 'px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition-colors';
+                btnJson.className = 'px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 border border-slate-300 hover:bg-slate-50 transition-colors';
+            }
+
+            if (!isCodePreviewOpen) {
+                toggleCodePreview();
+            } else {
+                updateCodePreview();
+            }
+        }
+
+        function updateCodePreview() {
+            const pre = document.getElementById('codePreviewContent');
+            if (previewFormat === 'json') {
+                pre.textContent = JSON.stringify(buildPopinaJSON(), null, 2);
+            } else {
+                pre.textContent = buildTSV();
+            }
+        }
+
+        function copyPreviewCode() {
+            const text = previewFormat === 'json'
+                ? JSON.stringify(buildPopinaJSON(), null, 2)
+                : buildTSV();
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Code copié dans le presse-papiers !', 'success');
+            } catch (e) {
+                showToast('Impossible de copier automatiquement.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+    </script>
+</body>
+</html>
