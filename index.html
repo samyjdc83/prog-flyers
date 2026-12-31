@@ -37,7 +37,7 @@
               IA Vision intégrée (aucune clé requise)
             </span>
           </h1>
-          <p class="text-xs text-slate-400">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON) ou CSV Excel (;)</p>
+          <p class="text-xs text-slate-400">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON complet) ou CSV Excel (;)</p>
         </div>
       </div>
       <div class="text-xs text-slate-400">
@@ -377,7 +377,7 @@
           <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">3</span>
           <div>
             <h2 class="text-base font-bold text-white">Exporter la programmation</h2>
-            <p class="text-xs text-slate-400">CSV Excel (separateur <strong>;</strong>, prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet.</p>
+            <p class="text-xs text-slate-400">CSV Excel (séparateur <strong>;</strong>, prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet (schéma officiel).</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-3">
@@ -550,8 +550,8 @@
     // Helpers
     function guessTvaAndPlace(name, cat) {
       const txt = `${cat} ${name}`.toLowerCase();
-      const isAlcohol = /(bière|biere|vin|rosé|rose|rouge|blanc|spritz|cocktail|aperitif|apéritif|whisky|rhum|vodka|kir|champagne|prosecco|pression|alcool)/i.test(txt);
-      const isDrink = isAlcohol || /(boisson|eau|coca|cola|fanta|sprite|oasis|orangina|ice tea|jus|sirop|café|cafe|expresso|the|thé|chocolat chaud|limonade|soda)/i.test(txt);
+      const isAlcohol = /(bière|biere|bieres|bières|vin|vins|rosé|rose|rouge|blanc|spritz|cocktail|aperitif|apéritif|whisky|rhum|vodka|kir|champagne|prosecco|pression|alcool|ichnusa|flea|ipa|blonde|blanche|ambrée)/i.test(txt);
+      const isDrink = isAlcohol || /(boisson|eau|coca|cola|fanta|sprite|oasis|orangina|ice tea|jus|sirop|café|cafe|expresso|the|thé|chocolat chaud|limonade|soda|limonata|gassosa|chinotto|estathé|estathe|arancia)/i.test(txt);
       return {
         tva: isAlcohol ? '20' : '10',
         places: isDrink ? ['Bar'] : ['Cuisine']
@@ -1031,7 +1031,7 @@
       return [header, ...rows].join('\r\n');
     }
 
-    // Build Popina JSON
+    // Build FULL official Popina JSON matching MASCI DISTRIBUTION_2.json
     function buildPopinaJson() {
       const active = items.filter(i => i.included);
       const now = new Date().toISOString().slice(0, 19) + '+01:00';
@@ -1043,7 +1043,13 @@
 
       const catNames = [...new Set(active.map(i => (i.group || 'Général').trim()))];
       const macroCats = catNames.map((name, index) => ({
-        client_id: uuid(), name, index, color: index % 8, image: 'mainCourse', preparation_step_index: null, number_of_categories: 8
+        client_id: uuid(),
+        name,
+        index,
+        color: index % 8,
+        image: 'mainCourse',
+        preparation_step_index: null,
+        number_of_categories: 8
       }));
       const catMap = Object.fromEntries(macroCats.map(m => [m.name, m.client_id]));
 
@@ -1055,11 +1061,19 @@
           name: it.name,
           client_id: itemId,
           modular_price: false,
-          preparation_step_index: -1,
-          screen_name: null, kitchen_name: null, sku: null, date_creation: now, barcode: null,
-          is_weight_price: false, kilo_price: 0.0, item_is_limodade: false, option_categories: [],
+          preparation_step_index: it.places.includes('Bar') ? 0 : -1,
+          screen_name: null,
+          kitchen_name: null,
+          sku: null,
+          date_creation: now,
+          barcode: null,
+          is_weight_price: false,
+          kilo_price: 0.0,
+          item_is_limodade: false,
+          option_categories: [],
           prices: [{
-            client_id: uuid(), name: null,
+            client_id: uuid(),
+            name: null,
             amount: Math.round((parseFloat(it.price) || 0) * 100),
             price_type: 0,
             tax: { client_id: TAX_IDS[it.tva] || TAX_IDS['10'] }
@@ -1069,36 +1083,217 @@
         };
       });
 
-      const categories = macroCats.map(mc => {
+      const categories = macroCats.map((mc, mcIdx) => {
         const catItems = jsonItems.filter(ji => ji.macro_category.client_id === mc.client_id);
         return {
-          client_id: uuid(), name: mc.name, index: 0, number_of_columns: 2, number_of_lines: 8,
+          client_id: uuid(),
+          name: mc.name,
+          index: mcIdx,
+          number_of_columns: 2,
+          number_of_lines: 8,
           positions: catItems.map((ci, idx) => ({
-            client_id: uuid(), highlight_level: 0, brightness_level: 0, alternate_color: -1, index: idx, item: { client_id: ci.client_id }
+            client_id: uuid(),
+            highlight_level: 0,
+            brightness_level: 0,
+            alternate_color: -1,
+            index: idx,
+            item: { client_id: ci.client_id }
           })),
           macro_category: { client_id: mc.client_id }
         };
       });
 
+      const defaultRoomSettings = {
+        date_creation: now,
+        setting_ask_number_guests: false,
+        setting_close_after_paid: null,
+        setting_payment_method_shortcut: null,
+        setting_new_order_after_paid: false,
+        setting_open_payment_on_printing: null,
+        setting_transmit_on_payment: false,
+        bippers_activated: false,
+        setting_logout_on_transmit: false,
+        number_of_additional_note_prints: 0,
+        should_display_owner_on_table: true,
+        setting_logout_on_payment: true,
+        should_send_to_preparation_on_close: true,
+        tables: []
+      };
+
       const rooms = [
-        { client_id: uuid(), name: 'Salle 1', type: 0, price_type: 0, index: 1, enabled: document.getElementById('roomTable').checked, tables: [] },
-        { client_id: uuid(), name: 'Comptoir', type: 1, price_type: 2, index: 2, enabled: document.getElementById('roomDirect').checked, tables: [] },
-        { client_id: uuid(), name: 'A emporter', type: 2, price_type: 3, index: 3, enabled: document.getElementById('roomTakeaway').checked, tables: [] }
+        {
+          client_id: '014FB172-5E2D-49F2-8CB3-46F8F96EA6A2',
+          name: 'Salle 1',
+          type: 0,
+          price_type: 0,
+          index: 1,
+          enabled: document.getElementById('roomTable').checked,
+          ...defaultRoomSettings,
+          setting_ask_number_guests: true
+        },
+        {
+          client_id: 'D403C194-E0D4-40C4-AEA6-09E751B7F14A',
+          name: 'Comptoir',
+          type: 1,
+          price_type: 2,
+          index: 6,
+          enabled: document.getElementById('roomDirect').checked,
+          ...defaultRoomSettings,
+          setting_new_order_after_paid: true
+        },
+        {
+          client_id: 'B9465AAF-B7FB-4B16-A664-8FE3AD4BA4B4',
+          name: 'A emporter',
+          type: 2,
+          price_type: 3,
+          index: 7,
+          enabled: document.getElementById('roomTakeaway').checked,
+          ...defaultRoomSettings,
+          setting_new_order_after_paid: true
+        }
+      ];
+
+      const payment_methods = [
+        { client_id: 'D74176CF-FFD8-428F-BCCB-43A71D820853', name: 'Avoir', mode: 5, index: 5, enabled: true, change: false, drawer: true, should_print: true },
+        { client_id: '06AC959D-5A58-45F9-8894-62543F1814C7', name: 'Titre restaurant', mode: 2, index: 2, enabled: true, change: false, drawer: true, should_print: true },
+        { client_id: 'F0CC63FF-2E20-40A4-B1B1-27C02177D63D', name: 'Mews', mode: 11, index: 9, enabled: false, change: false, drawer: false, should_print: false },
+        { client_id: '8E54A99A-A9E8-4B15-A400-AE81092CEF8B', name: 'Uber eats', mode: 13, index: 7, enabled: false, change: false, drawer: false, should_print: false },
+        { client_id: '18652D17-5826-4B84-9E97-673C8B5CD54B', name: 'American Express', mode: 4, index: 4, enabled: true, change: true, drawer: false, should_print: false },
+        { client_id: 'D3158781-53BE-40C4-BFF3-B596A421F34A', name: 'Foxorder', mode: 9, index: 6, enabled: false, change: true, drawer: false, should_print: false },
+        { client_id: 'F3DD06FF-71CE-4800-92C7-BAFCF6D3A5E7', name: 'Espèces', mode: 0, index: 0, enabled: true, change: true, drawer: true, should_print: false },
+        { client_id: '9DD1C2C1-A0B5-436B-88DF-A9145227D555', name: 'Deliveroo', mode: 15, index: 12, enabled: false, change: false, drawer: false, should_print: false },
+        { client_id: 'AFEA6F7D-3697-4BE3-BD94-372B046F483A', name: 'Carte de crédit', mode: 1, index: 1, enabled: true, change: false, drawer: false, should_print: false },
+        { client_id: 'B7D76868-5AF6-46E6-BCFD-DD33CA69A739', name: 'Compte client', mode: 8, index: 10, enabled: false, change: false, drawer: false, should_print: false },
+        { client_id: '0E59B53C-1D23-419D-8ECC-1ED878E82866', name: 'Chèque', mode: 3, index: 3, enabled: true, change: false, drawer: true, should_print: false },
+        { client_id: '6DDFB5C7-C1B1-43A9-979A-6ADAC3808042', name: 'Resto Flash', mode: 10, index: 8, enabled: false, change: false, drawer: true, should_print: false },
+        { client_id: 'a79328ae-d3f8-4c02-8e6c-2110c0938a65', name: 'Virement', mode: 20, index: 14, enabled: false, change: true, drawer: true, should_print: false },
+        { client_id: 'B97D0350-92BF-4480-9B08-2ECDBCB11ED8', name: 'Cagnotte', mode: 14, index: 11, enabled: false, change: false, drawer: false, should_print: false }
+      ];
+
+      const printers = [
+        {
+          client_id: '1ea0f747-dc40-4c29-8671-21affaf455fa',
+          creation_date: now,
+          ip_address: '',
+          is_usb: null,
+          is_bluetooth: false,
+          is_virtual: true,
+          is_customer_display: false,
+          is_reverse: false,
+          mac: 'F5B2115C-D32A-4F40-BE50-01C8B21FD91C',
+          device_id: null,
+          model: 'virtual',
+          name: 'Imprimante Virtuelle',
+          port: 9100
+        }
+      ];
+
+      const people = [
+        {
+          client_id: '4AC6F559-74DB-45ED-AAB8-14B9DAAC6851',
+          name: 'Gérant',
+          password: managerCode || null,
+          pass_key: null,
+          is_root: true,
+          right_person: true,
+          right_till: true,
+          right_report: true,
+          right_all_orders: true,
+          right_apply_discount: true,
+          right_edit_discount: true,
+          right_delete_order: null,
+          right_cancel_order: true,
+          right_stats_till: true,
+          right_card: true,
+          right_device: true,
+          right_custom_price: true,
+          right_payment_type: true,
+          right_payment_order: false,
+          qrcode: null,
+          key_dallas: null,
+          color_blind_mode_on: false,
+          right_automatic_cash_drawer: true,
+          right_full_stats: true,
+          right_happy_hour: true,
+          right_payed_customer: true,
+          right_client: true,
+          right_manual_cash_drawer: true,
+          right_ownership: true,
+          right_edit_price_type: true,
+          right_transfer_order: true,
+          right_cancel_order_after_note: true,
+          right_edit_justificatif: true,
+          right_update_order_after_note: true
+        }
+      ];
+
+      const discounts = [
+        {
+          client_id: '7BD93B09-2744-4018-9FDB-95A96F323FE3',
+          amount: 10000,
+          name: 'Offert',
+          discount_type: 1,
+          index: 0,
+          date_creation: now,
+          apply_on_units: false
+        }
+      ];
+
+      const price_types = [
+        { client_id: 'E6D99B0E-0145-40DF-941A-FA1C2F1AE554', name: 'A emporter', price_type: 3, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: 'AFD68C4B-66DF-408A-BD10-3966970B355B', name: 'Comptoir', price_type: 2, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: 'B1F8F670-2753-406B-88E7-5DA7C991A203', name: 'Happy Hour', price_type: 1, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: '98E1BF35-D34E-400B-9536-C27F7BCA7E92', name: 'Prix Spécial', price_type: 5, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: '4C80E382-C753-4C6C-9CFF-B208A055DC12', name: 'Prix au poids (Kg)', price_type: 6, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: 'A0864129-2860-4B51-9CDC-81A208B51368', name: 'Terrasse', price_type: 4, enabled: true, date_begin: null, date_end: null, price_type_times: [] },
+        { client_id: '5730074E-AEAB-412B-90F8-7655D31168B5', name: 'Normal', price_type: 0, enabled: true, date_begin: null, date_end: null, price_type_times: [] }
       ];
 
       return JSON.stringify({
         name: shopName,
         locale: 'fr_FR',
         last_update: now,
+        next_avoir_number: 0,
         ticket_name: shopName,
         ticket_address: document.getElementById('shopAddress').value.trim(),
+        ticket_text: 'Champ libre',
         ticket_company: siret ? ` Num Siret : ${siret} ` : '',
-        ticket_phone: document.getElementById('shopPhone').value.trim(),
+        ticket_phone: document.getElementById('shopPhone').value.trim() || 'Téléphone',
         ticket_zip: document.getElementById('shopZip').value.trim(),
         ticket_city: document.getElementById('shopCity').value.trim(),
         ticket_country: 'FRANCE',
+        ticket_url: 'Site web',
         ticket_naf: naf ? ` Code NAF : ${naf}` : '',
         ticket_tva: tva ? ` Num TVA : ${tva}` : '',
+        ticket_footer_note: 'MERCI DE VOTRE VISITE ET A BIENTOT',
+        ticket_image_url: null,
+        ticket_company_name: '',
+        setting_cut_kitchen_ticket: false,
+        setting_only_first_kitchen_ticket: false,
+        setting_send_preparation_on: true,
+        setting_happy_hour_on: true,
+        setting_detailed_report: true,
+        setting_total_raw: false,
+        setting_not_claim: false,
+        setting_close_after_transmitted: true,
+        setting_send_tills: true,
+        setting_send_tills_live: true,
+        setting_use_qrcode: false,
+        setting_manual_steps_activated: true,
+        setting_print_on_pay: true,
+        number_of_preparation_steps: 3,
+        setting_ask_cash_in: false,
+        setting_group_item_kitchen: false,
+        setting_not_claim_content: false,
+        setting_allow_gap_till: true,
+        setting_detailed_menus: false,
+        setting_compact_order: false,
+        setting_print_menu_on_preparation: false,
+        setting_print_option_group_on_preparation: false,
+        number_of_lines: 11,
+        number_of_menus: 8,
+        number_of_selections: 8,
+        exercice_date: '2021-01-01T00:00:00+01:00',
         macro_categories: macroCats,
         taxes: [
           { client_id: TAX_IDS['10'], name: 'TVA 10%', percentage: 1000 },
@@ -1106,17 +1301,36 @@
           { client_id: TAX_IDS['5.5'], name: 'TVA 5,5%', percentage: 550 }
         ],
         shared_option_categories: condiments.map((c, idx) => ({
-          client_id: c.id, index: idx, name: c.name, is_mandatory: c.mandatory, is_multiple: c.multiple,
+          client_id: c.id,
+          index: idx,
+          name: c.name,
+          is_mandatory: c.mandatory,
+          is_multiple: c.multiple,
           options: c.options.map((opt, oi) => ({ client_id: uuid(), index: oi, name: opt, price: 0 }))
         })),
+        payment_methods,
         items: jsonItems,
+        printers,
         places: places.map(p => ({
-          client_id: p.id, name: p.name, shloud_print_all_items: false, printer_id: null, should_print_unknown_items: false,
+          client_id: p.id,
+          creation_date: now,
+          name: p.name,
+          shloud_print_all_items: false,
+          printer_id: null,
+          should_print_unknown_items: false,
           items: placeItemMap[p.name] || []
         })),
+        place_printer_links: [],
         cards: [{ client_id: uuid(), name: 'Carte', categories, selections: [], menus: [] }],
-        people: [{ client_id: uuid(), name: 'Gérant', password: managerCode, is_root: true }],
-        rooms
+        people,
+        rooms,
+        stock: [],
+        discounts,
+        price_types,
+        cash_movement_motifs: [],
+        third_parties: [],
+        bookings: [],
+        customers: []
       }, null, 2);
     }
 
