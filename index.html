@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Convertisseur Flyer → Caisse (Popina JSON &amp; CSV)</title>
+  <title>PROG FLYERS — Popina JSON &amp; SmartTDE CSV</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -32,16 +32,13 @@
         </div>
         <div>
           <h1 class="text-lg font-bold text-white leading-tight flex items-center gap-2 flex-wrap">
-            Convertisseur Flyer → Caisse
-            <span class="text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-              IA Vision intégrée (aucune clé requise)
-            </span>
+            PROG FLYERS
           </h1>
-          <p class="text-xs text-slate-400">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON complet) ou CSV Excel (;)</p>
+          <p class="text-xs text-slate-400">extracteur d'article d'un flyers pour prog caisse by samy</p>
         </div>
       </div>
       <div class="text-xs text-slate-400">
-        Compatible <span class="text-cyan-400 font-semibold">Popina JSON</span> &amp; <span class="text-emerald-400 font-semibold">CSV 15 colonnes</span>
+        Compatible <span class="text-cyan-400 font-semibold">Popina JSON</span> &amp; <span class="text-emerald-400 font-semibold">SmartTDE CSV</span>
       </div>
     </div>
   </header>
@@ -253,10 +250,7 @@
           <button id="mergeDupBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl">
             Fusionner doublons
           </button>
-          <button id="loadExamplesBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl ml-auto">
-            Charger des exemples
-          </button>
-          <button id="clearItemsBtn" type="button" class="px-3.5 py-2 text-xs font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 rounded-xl">
+          <button id="clearItemsBtn" type="button" class="px-3.5 py-2 text-xs font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 rounded-xl ml-auto">
             Tout vider
           </button>
         </div>
@@ -334,7 +328,7 @@
             <tbody id="itemsBody" class="divide-y divide-slate-800/70">
               <tr>
                 <td colspan="9" class="px-4 py-10 text-center text-slate-500 text-sm">
-                  Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».
+                  Aucun article pour le moment. Importez un flyer pour commencer.
                 </td>
               </tr>
             </tbody>
@@ -377,7 +371,7 @@
           <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">3</span>
           <div>
             <h2 class="text-base font-bold text-white">Exporter la programmation</h2>
-            <p class="text-xs text-slate-400">CSV Excel (séparateur <strong>;</strong>, prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet (schéma officiel).</p>
+            <p class="text-xs text-slate-400">CSV (prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet (schéma officiel).</p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-3">
@@ -393,22 +387,12 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Télécharger CSV (Excel ;)
+            Télécharger CSV
           </button>
         </div>
       </div>
 
-      <div class="rounded-xl border border-slate-800 overflow-hidden">
-        <div class="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-slate-400">&lt;/&gt; Aperçu du code généré (<span id="selectedCount">0</span> article(s) inclus)</span>
-          <div class="flex items-center gap-2">
-            <button id="prevJsonBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-sky-500 text-slate-950">JSON Popina</button>
-            <button id="prevCsvBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border">CSV Excel (;)</button>
-            <button id="copyBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border">Copier</button>
-          </div>
-        </div>
-        <pre id="codePreview" class="bg-[#060a14] text-slate-200 p-4 text-xs font-mono overflow-auto max-h-72 leading-relaxed"></pre>
-      </div>
+<p class="text-xs text-slate-400"><span id="selectedCount" class="font-semibold text-white">0</span> article(s) inclus dans l'export.</p>
     </section>
 
   </main>
@@ -764,7 +748,7 @@
 
       const tbody = document.getElementById('itemsBody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-500 text-sm">${items.length === 0 ? 'Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».' : 'Aucun article ne correspond aux filtres.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-500 text-sm">${items.length === 0 ? 'Aucun article pour le moment. Importez un flyer pour commencer.' : 'Aucun article ne correspond aux filtres.'}</td></tr>`;
         updateCountsAndPreview();
         return;
       }
@@ -865,17 +849,6 @@
       if (items.length === 0) return;
       pushHistory();
       items = [];
-      refreshAll();
-    });
-
-    document.getElementById('loadExamplesBtn').addEventListener('click', () => {
-      pushHistory();
-      items = [
-        { id: uuid(), included: true, group: 'BOISSONS CHAUDES', family: 'BOISSONS CHAUDES', name: 'Café', price: 2.10, priceTakeaway: 2.10, tva: '10', places: ['Bar'] },
-        { id: uuid(), included: true, group: 'BOISSONS CHAUDES', family: 'BOISSONS CHAUDES', name: 'Double Café', price: 4.10, priceTakeaway: 4.10, tva: '10', places: ['Bar'] },
-        { id: uuid(), included: true, group: 'FORMULES', family: 'FORMULES', name: 'FORM SALADE+DESSERT', price: 13.90, priceTakeaway: 13.90, tva: '10', places: ['Cuisine'] },
-        { id: uuid(), included: true, group: 'VINS', family: 'VINS', name: 'Verre Rouge', price: 3.90, priceTakeaway: 3.50, tva: '20', places: ['Bar'] }
-      ];
       refreshAll();
     });
 
@@ -1337,31 +1310,9 @@
     function updateCountsAndPreview() {
       const count = items.filter(i => i.included).length;
       document.getElementById('selectedCount').textContent = count;
-      document.getElementById('codePreview').textContent = previewFormat === 'json' ? buildPopinaJson() : buildCsv();
     }
 
     // Export Buttons
-    const prevJsonBtn = document.getElementById('prevJsonBtn');
-    const prevCsvBtn = document.getElementById('prevCsvBtn');
-    prevJsonBtn.addEventListener('click', () => {
-      previewFormat = 'json';
-      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-sky-500 text-slate-950';
-      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border';
-      updateCountsAndPreview();
-    });
-    prevCsvBtn.addEventListener('click', () => {
-      previewFormat = 'csv';
-      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950';
-      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border';
-      updateCountsAndPreview();
-    });
-    document.getElementById('copyBtn').addEventListener('click', () => {
-      navigator.clipboard.writeText(document.getElementById('codePreview').textContent);
-      const b = document.getElementById('copyBtn');
-      b.textContent = 'Copié !';
-      setTimeout(() => b.textContent = 'Copier', 1500);
-    });
-
     function triggerDownload(content, filename, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
