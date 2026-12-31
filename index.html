@@ -28,7 +28,7 @@
           <h1 class="text-lg font-bold text-slate-900 leading-tight flex items-center gap-2 flex-wrap">
             Convertisseur Flyer → Caisse
             <span class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-              100% local dans votre navigateur
+              IA Vision intégrée (aucune clé requise)
             </span>
           </h1>
           <p class="text-xs text-slate-500">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON) ou CSV Excel (;)</p>
@@ -50,7 +50,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h2 class="text-base font-bold text-slate-900">1. Importer le flyer &amp; choisir la méthode de lecture</h2>
-          <p class="text-xs text-slate-500">Pour les photos de flyers complexes (2 colonnes, pointillés, perspective), utilisez le mode <strong>IA Vision</strong>.</p>
+          <p class="text-xs text-slate-500">Pour les photos de flyers complexes (2 colonnes, pointillés, perspective), laissez le mode <strong>IA Vision</strong> activé.</p>
         </div>
         <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
           <button id="tabFile" type="button" class="px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm">Flyer (PDF / Image)</button>
@@ -59,29 +59,15 @@
       </div>
 
       <!-- Mode AI Vision / OCR -->
-      <div class="mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-4">
-          <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
-            <input type="radio" name="engine" value="gemini" checked class="accent-blue-600 w-4 h-4" />
-            <span>IA Vision (Gemini API — recommandé pour photos)</span>
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
-            <input type="radio" name="engine" value="tesseract" class="accent-blue-600 w-4 h-4" />
-            <span>OCR Local gratuit (Tesseract.js)</span>
-          </label>
-        </div>
-        <div id="geminiKeyBox" class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <div class="flex-1 md:w-72">
-            <label for="geminiKey" class="block text-[11px] font-medium text-slate-500 mb-1">
-              Clé API Gemini (stockée uniquement dans ce navigateur)
-            </label>
-            <input id="geminiKey" type="password" placeholder="AIza..."
-                   class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <button id="saveKeyBtn" type="button" class="mt-4 px-3 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-lg hover:bg-slate-700">
-            Mémoriser
-          </button>
-        </div>
+      <div class="mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-6">
+        <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
+          <input type="radio" name="engine" value="gemini" checked class="accent-blue-600 w-4 h-4" />
+          <span>IA Vision automatique (recommandé pour photos et flyers complexes)</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
+          <input type="radio" name="engine" value="tesseract" class="accent-blue-600 w-4 h-4" />
+          <span>OCR Local (Tesseract.js, 100% hors-ligne)</span>
+        </label>
       </div>
 
       <!-- File Import Tab -->
@@ -217,6 +203,9 @@
   </main>
 
   <script>
+    // URL du relais Cloudflare Worker sécurisé (cache la clé API Gemini)
+    const WORKER_URL = "https://flyer-proxy.samy-bousebsi.workers.dev/";
+
     // Configure PDF.js worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -250,23 +239,6 @@
     const fileNameEl = document.getElementById('fileName');
     const progressBar = document.getElementById('progressBar');
     const progressText = document.getElementById('progressText');
-    const geminiKeyInput = document.getElementById('geminiKey');
-    const geminiKeyBox = document.getElementById('geminiKeyBox');
-
-    // Load saved Gemini key
-    const savedKey = localStorage.getItem('gemini_api_key');
-    if (savedKey) geminiKeyInput.value = savedKey;
-
-    document.getElementById('saveKeyBtn').addEventListener('click', () => {
-      localStorage.setItem('gemini_api_key', geminiKeyInput.value.trim());
-      alert('Clé API Gemini enregistrée dans votre navigateur.');
-    });
-
-    document.querySelectorAll('input[name="engine"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        geminiKeyBox.style.display = e.target.value === 'gemini' ? 'flex' : 'none';
-      });
-    });
 
     // Tabs
     const tabFile = document.getElementById('tabFile');
@@ -384,50 +356,28 @@
     async function runExtraction(dataUrl) {
       const engine = document.querySelector('input[name="engine"]:checked').value;
       if (engine === 'gemini') {
-        const apiKey = geminiKeyInput.value.trim();
-        if (!apiKey) {
-          setProgress(0, 'Veuillez saisir votre clé API Gemini ci-dessus (ou basculez sur OCR Local).');
-          return;
-        }
-        await extractWithGemini(dataUrl, apiKey);
+        await extractWithWorker(dataUrl);
       } else {
         await extractWithTesseract(dataUrl);
       }
     }
 
-    async function extractWithGemini(dataUrl, apiKey) {
+    async function extractWithWorker(dataUrl) {
       setProgress(35, 'Analyse IA Vision en cours (lecture des colonnes, catégories et prix)...');
       try {
         const base64Data = dataUrl.split(',')[1];
         const mimeType = dataUrl.split(';')[0].split(':')[1];
-        const prompt = `Extrais TOUS les articles/prestations avec prix visibles sur ce flyer/carte.
-Ignore les pointillés, les descriptions secondaires trop longues si non nécessaires, et les lignes "nous consulter" sans prix.
-Pour les prix "dès 28,00 €" ou "5,50 €/m", garde la valeur numérique (ex: 28.00 ou 5.50).
-Retourne UNIQUEMENT un tableau JSON valide (aucun texte autour, aucun markdown) de la forme :
-[{"category":"NOM CATEGORIE","name":"Nom article","price":7.00}]`;
 
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const resp = await fetch(WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mimeType, data: base64Data } }
-              ]
-            }],
-            generationConfig: { response_mime_type: 'application/json' }
-          })
+          body: JSON.stringify({ imageBase64: base64Data, mimeType })
         });
 
+        const parsed = await resp.json();
         if (!resp.ok) {
-          const errData = await resp.json().catch(() => ({}));
-          throw new Error(errData.error?.message || `HTTP ${resp.status}`);
+          throw new Error(parsed.error || `HTTP ${resp.status}`);
         }
-
-        const data = await resp.json();
-        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        const parsed = JSON.parse(rawText);
 
         items = parsed.map(p => {
           const cat = (p.category || 'GÉNÉRAL').toString().trim().toUpperCase();
@@ -606,7 +556,6 @@ Retourne UNIQUEMENT un tableau JSON valide (aucun texte autour, aucun markdown) 
         const group = (it.category || 'GENERAL').toString().trim().toUpperCase().replace(/;/g, ' ');
         const desc = (it.name || '').toString().trim().replace(/;/g, ' ');
         const cents = Math.round((parseFloat(it.price) || 0) * 100);
-        // 15 columns: #PLU;GROUP;DEPT;DESCRIPTION;LONG_DESCRIPTION;KP_PLU_NOTES;PRICE_1;PRICE_2;PRICE_3;PRICE_4;PRICE_5;PRICE_6;BARCODE;PREFERED;ON_TDE
         return ['', group, group, desc, '', '', cents, cents, '', '', '', '', '', '', ''].join(';');
       });
       return [header, ...rows].join('\r\n');
@@ -752,7 +701,6 @@ Retourne UNIQUEMENT un tableau JSON valide (aucun texte autour, aucun markdown) 
 
     document.getElementById('downloadCsvBtn').addEventListener('click', () => {
       const base = (shopNameEl.value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
-      // Add UTF-8 BOM (\uFEFF) so Excel opens accents (é, è, à) cleanly!
       triggerDownload('\uFEFF' + buildCsv(), `${base}.csv`, 'text/csv;charset=utf-8;');
     });
 
