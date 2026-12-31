@@ -8,177 +8,389 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    .drop-active { border-color: #2563eb !important; background-color: #eff6ff !important; }
-    pre::-webkit-scrollbar { height: 8px; width: 8px; }
-    pre::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    body { background-color: #0b1120; color: #e2e8f0; }
+    .card-dark { background-color: #111827; border-color: #1f2937; }
+    .input-dark { background-color: #0b1120; border-color: #334155; color: #f1f5f9; }
+    .input-dark:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 1px #38bdf8; }
+    .btn-dark { background-color: #1e293b; border-color: #334155; color: #f1f5f9; }
+    .btn-dark:hover { background-color: #334155; }
+    .drop-active { border-color: #38bdf8 !important; background-color: rgba(56, 189, 248, 0.08) !important; }
+    pre::-webkit-scrollbar, .scroll-dark::-webkit-scrollbar { height: 8px; width: 8px; }
+    pre::-webkit-scrollbar-thumb, .scroll-dark::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+<body class="min-h-screen font-sans antialiased">
 
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+  <header class="border-b border-slate-800 bg-[#0f172a]/90 backdrop-blur sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-bold shadow-lg shadow-cyan-500/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         </div>
         <div>
-          <h1 class="text-lg font-bold text-slate-900 leading-tight flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg font-bold text-white leading-tight flex items-center gap-2 flex-wrap">
             Convertisseur Flyer → Caisse
-            <span class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <span class="text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
               IA Vision intégrée (aucune clé requise)
             </span>
           </h1>
-          <p class="text-xs text-slate-500">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON) ou CSV Excel (;)</p>
+          <p class="text-xs text-slate-400">Extrayez les articles d'un flyer (PDF / Image) et exportez au format Popina (JSON) ou CSV Excel (;)</p>
         </div>
       </div>
-
-      <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5">
-        <span class="text-xs font-medium text-slate-500">Établissement :</span>
-        <input id="shopName" type="text" value="MON COMMERCE" placeholder="Nom du commerce"
-               class="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none w-40" />
+      <div class="text-xs text-slate-400">
+        Compatible <span class="text-cyan-400 font-semibold">Popina JSON</span> &amp; <span class="text-emerald-400 font-semibold">CSV 15 colonnes</span>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- Step 1: Import & Extraction Mode -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">1. Importer le flyer &amp; choisir la méthode de lecture</h2>
-          <p class="text-xs text-slate-500">Pour les photos de flyers complexes (2 colonnes, pointillés, perspective), laissez le mode <strong>IA Vision</strong> activé.</p>
+    <!-- Step 1: Informations de l'établissement -->
+    <section class="card-dark border rounded-2xl shadow-xl overflow-hidden">
+      <button id="toggleShopSection" type="button" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-cyan-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">1</span>
+          <h2 class="text-base font-bold text-white">Informations de l'établissement</h2>
+          <span class="text-xs text-slate-400 hidden sm:inline">(sauvegardées automatiquement dans ce navigateur)</span>
         </div>
-        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
-          <button id="tabFile" type="button" class="px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm">Flyer (PDF / Image)</button>
-          <button id="tabManual" type="button" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Coller du texte</button>
+        <svg id="shopChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div id="shopBody" class="px-5 pb-5 pt-1 border-t border-slate-800/60 space-y-4">
+        <!-- Row 1 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label for="shopName" class="block text-xs font-medium text-slate-400 mb-1.5">Nom du commerce</label>
+            <input id="shopName" type="text" placeholder="Mon Commerce" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopSiret" class="block text-xs font-medium text-slate-400 mb-1.5">SIRET / SIREN</label>
+            <input id="shopSiret" type="text" placeholder="123 456 789 00012" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopTva" class="block text-xs font-medium text-slate-400 mb-1.5">N° TVA intracommunautaire</label>
+            <div class="flex gap-2">
+              <input id="shopTva" type="text" placeholder="Saisir ou générer" class="input-dark flex-1 min-w-0 px-3 py-2 text-sm border rounded-xl" />
+              <button id="genTvaBtn" type="button" class="btn-dark px-3 py-2 text-xs font-semibold border rounded-xl shrink-0">Générer</button>
+            </div>
+          </div>
+          <div>
+            <label for="shopNaf" class="block text-xs font-medium text-slate-400 mb-1.5">Code NAF / APE</label>
+            <input id="shopNaf" type="text" placeholder="1071C" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopAddress" class="block text-xs font-medium text-slate-400 mb-1.5">Adresse</label>
+            <input id="shopAddress" type="text" placeholder="12 Rue de la République" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
+          <div>
+            <label for="shopZip" class="block text-xs font-medium text-slate-400 mb-1.5">Code postal</label>
+            <input id="shopZip" type="text" placeholder="75001" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopCity" class="block text-xs font-medium text-slate-400 mb-1.5">Ville</label>
+            <input id="shopCity" type="text" placeholder="Paris" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopPhone" class="block text-xs font-medium text-slate-400 mb-1.5">Téléphone</label>
+            <input id="shopPhone" type="text" placeholder="01 23 45 67 89" class="input-dark w-full px-3 py-2 text-sm border rounded-xl" />
+          </div>
+          <div>
+            <label for="shopManagerCode" class="block text-xs font-medium text-slate-400 mb-1.5">Code vendeur (Gérant)</label>
+            <input id="shopManagerCode" type="text" value="0000" placeholder="0000" class="input-dark w-full px-3 py-2 text-sm border rounded-xl font-mono" />
+          </div>
+          <div>
+            <span class="block text-xs font-medium text-slate-400 mb-2">Modes de travail (salles activées)</span>
+            <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-200">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="roomDirect" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400" />
+                <span>Vente directe</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="roomTable" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400" />
+                <span>Plan de table</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="roomTakeaway" type="checkbox" class="w-4 h-4 rounded accent-sky-400" />
+                <span>À emporter</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <button id="clearShopBtn" type="button" class="btn-dark px-4 py-2 text-xs font-semibold border rounded-xl">
+            Effacer ces infos
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Importer le flyer -->
+    <section class="card-dark border rounded-2xl shadow-xl p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">2</span>
+          <div>
+            <h2 class="text-base font-bold text-white">Importer le flyer (PDF / Image)</h2>
+            <p class="text-xs text-slate-400">L'IA Vision lit automatiquement les catégories, articles et prix (même en 2 colonnes avec pointillés).</p>
+          </div>
+        </div>
+        <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-700 text-xs font-semibold">
+          <button id="tabFile" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950">Flyer (PDF / Image)</button>
+          <button id="tabManual" type="button" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">Coller du texte</button>
         </div>
       </div>
 
-      <!-- Mode AI Vision / OCR -->
-      <div class="mb-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-6">
-        <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
-          <input type="radio" name="engine" value="gemini" checked class="accent-blue-600 w-4 h-4" />
+      <div class="mb-4 px-4 py-3 rounded-xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center gap-6 text-sm">
+        <label class="flex items-center gap-2 cursor-pointer text-slate-200">
+          <input type="radio" name="engine" value="gemini" checked class="accent-sky-400 w-4 h-4" />
           <span>IA Vision automatique (recommandé pour photos et flyers complexes)</span>
         </label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-800">
-          <input type="radio" name="engine" value="tesseract" class="accent-blue-600 w-4 h-4" />
+        <label class="flex items-center gap-2 cursor-pointer text-slate-300">
+          <input type="radio" name="engine" value="tesseract" class="accent-sky-400 w-4 h-4" />
           <span>OCR Local (Tesseract.js, 100% hors-ligne)</span>
         </label>
       </div>
 
-      <!-- File Import Tab -->
+      <!-- File Panel -->
       <div id="panelFile">
-        <div id="dropZone"
-             class="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition cursor-pointer hover:border-blue-400 hover:bg-blue-50/40">
+        <div id="dropZone" class="border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center transition cursor-pointer hover:border-sky-400 hover:bg-sky-500/5">
           <input id="fileInput" type="file" accept=".pdf,image/png,image/jpeg,image/webp" class="hidden" />
-          <div class="mx-auto w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+          <div class="mx-auto w-12 h-12 rounded-full bg-sky-500/15 text-sky-400 flex items-center justify-center mb-3">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
           </div>
-          <p class="text-sm font-semibold text-slate-800">Glissez-déposez un flyer ici ou <span class="text-blue-600 underline">parcourez vos fichiers</span></p>
+          <p class="text-sm font-semibold text-slate-200">Glissez-déposez un flyer ici ou <span class="text-sky-400 underline">parcourez vos fichiers</span></p>
           <p class="text-xs text-slate-500 mt-1">Formats acceptés : PDF, PNG, JPG, WEBP</p>
         </div>
 
-        <!-- Preview & Progress -->
-        <div id="fileStatus" class="hidden mt-4 flex flex-col sm:flex-row items-start gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-          <img id="previewImg" src="" alt="Aperçu du flyer" class="w-32 h-32 object-cover rounded-lg border border-slate-200 bg-white shrink-0" />
+        <div id="fileStatus" class="hidden mt-4 flex flex-col sm:flex-row items-start gap-4 p-4 rounded-xl bg-slate-900/70 border border-slate-800">
+          <img id="previewImg" src="" alt="Aperçu du flyer" class="w-28 h-28 object-cover rounded-lg border border-slate-700 bg-slate-950 shrink-0" />
           <div class="flex-1 w-full space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <p id="fileName" class="text-sm font-semibold text-slate-900 truncate"></p>
-              <button id="reanalyzeBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+              <p id="fileName" class="text-sm font-semibold text-white truncate"></p>
+              <button id="reanalyzeBtn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 hover:bg-sky-400">
                 Relancer l'analyse
               </button>
             </div>
-            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-              <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+              <div id="progressBar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
             </div>
-            <p id="progressText" class="text-xs text-slate-600">En attente...</p>
+            <p id="progressText" class="text-xs text-slate-400">En attente...</p>
           </div>
         </div>
       </div>
 
-      <!-- Manual Text Tab -->
+      <!-- Manual Text Panel -->
       <div id="panelManual" class="hidden space-y-3">
-        <textarea id="manualText" rows="7" placeholder="Collez ici le texte d'une carte (ex:&#10;NETTOYAGE VÊTEMENTS&#10;Pantalon 7,00 €&#10;Veste foncée 9,50 €)"
-                  class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"></textarea>
+        <textarea id="manualText" rows="6" placeholder="Collez ici le texte d'une carte (ex:&#10;NETTOYAGE VÊTEMENTS&#10;Pantalon 7,00 €&#10;Veste foncée 9,50 €)"
+                  class="input-dark w-full p-3 text-sm border rounded-xl font-mono"></textarea>
         <div class="flex justify-end">
-          <button id="parseManualBtn" type="button" class="px-4 py-2 text-sm font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700">
+          <button id="parseManualBtn" type="button" class="px-4 py-2 text-sm font-semibold rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400">
             Analyser ce texte
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Step 2: Verification & Editing Table -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-3 flex-wrap">
-          <h2 class="text-base font-bold text-slate-900">2. Vérification et modification des articles</h2>
-          <span id="selectedCount" class="text-xs font-semibold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">0 sélectionné(s)</span>
+    <!-- Step 3: Éditeur avancé (Articles / Listes de condiments / Pôles de préparation) -->
+    <section class="card-dark border rounded-2xl shadow-xl overflow-hidden">
+      <!-- Tabs -->
+      <div class="px-5 pt-3 border-b border-slate-800 flex items-center gap-6 overflow-x-auto">
+        <button id="subTabArticles" type="button" class="pb-3 text-sm font-semibold text-emerald-400 border-b-2 border-emerald-400 whitespace-nowrap">
+          Articles
+        </button>
+        <button id="subTabCondiments" type="button" class="pb-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent whitespace-nowrap">
+          Listes de condiments
+        </button>
+        <button id="subTabPlaces" type="button" class="pb-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent whitespace-nowrap">
+          Pôles de préparation
+        </button>
+      </div>
+
+      <!-- Sub-panel: Articles -->
+      <div id="subPanelArticles" class="p-5 space-y-4">
+        <!-- Filters row -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[220px] max-w-xs">
+            <span class="absolute inset-y-0 left-3 flex items-center text-slate-500 text-sm">🔍</span>
+            <input id="searchInput" type="text" placeholder="Rechercher (nom, groupe, famille)"
+                   class="input-dark w-full pl-9 pr-3 py-2 text-xs border rounded-xl" />
+          </div>
+          <select id="filterGroup" class="input-dark px-3 py-2 text-xs border rounded-xl min-w-[160px]">
+            <option value="">Tous les groupes</option>
+          </select>
+          <select id="filterFamily" class="input-dark px-3 py-2 text-xs border rounded-xl min-w-[160px]">
+            <option value="">Toutes les familles</option>
+          </select>
+          <select id="filterStatus" class="input-dark px-3 py-2 text-xs border rounded-xl min-w-[150px]">
+            <option value="all">Toutes les lignes</option>
+            <option value="included">Inclus uniquement</option>
+            <option value="excluded">Exclus uniquement</option>
+            <option value="noprice">Prix à 0 €</option>
+          </select>
+          <span id="filteredCount" class="text-xs font-medium text-slate-400 ml-auto">0 / 0 ligne(s) affichée(s)</span>
         </div>
+
+        <!-- Toolbar row -->
         <div class="flex flex-wrap items-center gap-2">
-          <button id="toggleAllBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
-            Tout désélectionner
+          <button id="undoBtn" type="button" disabled class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+            ↶ Annuler
           </button>
-          <button id="loadExamplesBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">
+          <button id="addRowBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl">
+            + Article
+          </button>
+          <button id="mergeDupBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl">
+            Fusionner doublons
+          </button>
+          <button id="loadExamplesBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl ml-auto">
             Charger des exemples
           </button>
-          <button id="clearBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
-            Réinitialiser
+          <button id="clearItemsBtn" type="button" class="px-3.5 py-2 text-xs font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 rounded-xl">
+            Tout vider
           </button>
-          <button id="addRowBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800">
-            + Ajouter un article
-          </button>
+        </div>
+
+        <!-- Bulk Actions Box -->
+        <div class="bg-[#0b1120] border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-300 font-bold">⚙ Actions en masse</span>
+            <span class="text-slate-500">appliquées aux lignes affichées (filtrez d'abord)</span>
+          </div>
+
+          <!-- Bulk Row 1: TVA + Pôle -->
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <span class="text-slate-400">TVA :</span>
+            <select id="bulkTva" class="input-dark px-2.5 py-1.5 border rounded-lg">
+              <option value="">—</option>
+              <option value="10">10%</option>
+              <option value="20">20%</option>
+              <option value="5.5">5,5%</option>
+            </select>
+            <button id="applyBulkTva" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Appliquer</button>
+
+            <span class="text-slate-700 mx-1">|</span>
+
+            <span class="text-slate-400">Pôle :</span>
+            <select id="bulkPlace" class="input-dark px-2.5 py-1.5 border rounded-lg"></select>
+            <button id="bulkPlaceAssign" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Affecter</button>
+            <button id="bulkPlaceRemove" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Retirer</button>
+            <button id="bulkPlaceReplace" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Remplacer</button>
+          </div>
+
+          <!-- Bulk Row 2: Prix + Déplacer -->
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <span class="text-slate-400">Prix :</span>
+            <select id="bulkPriceMode" class="input-dark px-2.5 py-1.5 border rounded-lg">
+              <option value="pct">+ / − %</option>
+              <option value="abs">+ / − €</option>
+              <option value="set">Fixer (€)</option>
+            </select>
+            <input id="bulkPriceVal" type="number" step="0.1" placeholder="ex. 5" class="input-dark w-20 px-2.5 py-1.5 border rounded-lg" />
+            <select id="bulkPriceTarget" class="input-dark px-2.5 py-1.5 border rounded-lg">
+              <option value="both">Sur place + emporter</option>
+              <option value="onsite">Sur place uniquement</option>
+              <option value="takeaway">À emporter uniquement</option>
+            </select>
+            <button id="applyBulkPrice" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Appliquer</button>
+
+            <span class="text-slate-700 mx-1">|</span>
+
+            <span class="text-slate-400">Déplacer vers :</span>
+            <input id="bulkMoveGroup" type="text" placeholder="Groupe (inchangé)" class="input-dark w-36 px-2.5 py-1.5 border rounded-lg" />
+            <input id="bulkMoveFamily" type="text" placeholder="Famille (inchangée)" class="input-dark w-36 px-2.5 py-1.5 border rounded-lg" />
+            <button id="applyBulkMove" type="button" class="btn-dark px-3 py-1.5 font-semibold border rounded-lg">Déplacer</button>
+          </div>
+        </div>
+
+        <!-- Articles Table -->
+        <div class="overflow-x-auto scroll-dark border border-slate-800 rounded-xl">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-900/90 text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-3 py-3 text-center w-10">
+                  <input id="checkAllFiltered" type="checkbox" checked class="w-4 h-4 accent-sky-400 cursor-pointer" title="Tout cocher/décocher" />
+                </th>
+                <th class="px-2 py-3 min-w-[140px]">Groupe (GROUP)</th>
+                <th class="px-2 py-3 min-w-[140px]">Famille (DEPT)</th>
+                <th class="px-2 py-3 min-w-[210px]">Article (DESCRIPTION)</th>
+                <th class="px-2 py-3 w-24 text-right">Sur place (€)</th>
+                <th class="px-2 py-3 w-24 text-right">Emporter (€)</th>
+                <th class="px-2 py-3 w-24">TVA</th>
+                <th class="px-2 py-3 min-w-[130px]">Pôle(s)</th>
+                <th class="px-2 py-3 w-12 text-center">Suppr.</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody" class="divide-y divide-slate-800/70">
+              <tr>
+                <td colspan="9" class="px-4 py-10 text-center text-slate-500 text-sm">
+                  Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
-            <tr>
-              <th class="px-3 py-3 text-center w-12">Incl.</th>
-              <th class="px-3 py-3 min-w-[160px]">Catégorie (GROUP / DEPT)</th>
-              <th class="px-3 py-3 min-w-[240px]">Nom de l'article (DESCRIPTION)</th>
-              <th class="px-3 py-3 w-28 text-right">Prix (€)</th>
-              <th class="px-3 py-3 w-28">TVA</th>
-              <th class="px-3 py-3 w-32">Lieu</th>
-              <th class="px-3 py-3 w-14 text-center">Suppr.</th>
-            </tr>
-          </thead>
-          <tbody id="itemsBody" class="divide-y divide-slate-100">
-            <tr>
-              <td colspan="7" class="px-4 py-10 text-center text-slate-400 text-sm">
-                Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Sub-panel: Listes de condiments -->
+      <div id="subPanelCondiments" class="hidden p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Listes de condiments / options partagées (Popina)</h3>
+            <p class="text-xs text-slate-400">Ces listes sont incluses dans le fichier JSON Popina (<code class="text-cyan-400">shared_option_categories</code>).</p>
+          </div>
+          <button id="addCondimentBtn" type="button" class="btn-dark px-3.5 py-2 text-xs font-semibold border rounded-xl">+ Nouvelle liste</button>
+        </div>
+        <div id="condimentsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Sub-panel: Pôles de préparation -->
+      <div id="subPanelPlaces" class="hidden p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Pôles de préparation (imprimantes / écrans)</h3>
+            <p class="text-xs text-slate-400">Définissez vos pôles (ex: Cuisine, Bar, Pizzas). Ils sont utilisables dans les actions en masse et l'export Popina.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="newPlaceName" type="text" placeholder="Nouveau pôle (ex: Pizzas)" class="input-dark px-3 py-1.5 text-xs border rounded-xl" />
+            <button id="addPlaceBtn" type="button" class="btn-dark px-3.5 py-1.5 text-xs font-semibold border rounded-xl">+ Ajouter</button>
+          </div>
+        </div>
+        <div id="placesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
-    <!-- Step 3: Export -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+    <!-- Step 4: Export -->
+    <section class="card-dark border rounded-2xl shadow-xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">3. Exporter la programmation</h2>
-          <p class="text-xs text-slate-500">Le fichier CSV utilise le séparateur point-virgule (<strong>;</strong>), les prix en centimes dans <strong>PRICE_1</strong> et <strong>PRICE_2</strong>, et l'encodage <strong>UTF-8 BOM</strong> pour Excel.</p>
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow">3</span>
+          <div>
+            <h2 class="text-base font-bold text-white">Exporter la programmation</h2>
+            <p class="text-xs text-slate-400">CSV Excel (separateur <strong>;</strong>, prix en centimes <strong>PRICE_1</strong> / <strong>PRICE_2</strong>, <strong>UTF-8 BOM</strong>) ou JSON Popina complet.</p>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <button id="downloadJsonBtn" type="button"
-                  class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 shadow-lg shadow-sky-500/20 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             Télécharger JSON (Popina)
           </button>
           <button id="downloadCsvBtn" type="button"
-                  class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             Télécharger CSV (Excel ;)
@@ -186,79 +398,33 @@
         </div>
       </div>
 
-      <!-- Preview -->
-      <div class="rounded-xl border border-slate-200 overflow-hidden">
-        <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-slate-600">&lt;/&gt; Aperçu du code généré</span>
+      <div class="rounded-xl border border-slate-800 overflow-hidden">
+        <div class="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-400">&lt;/&gt; Aperçu du code généré (<span id="selectedCount">0</span> article(s) inclus)</span>
           <div class="flex items-center gap-2">
-            <button id="prevJsonBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-600 text-white">JSON Popina</button>
-            <button id="prevCsvBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">CSV Excel (;)</button>
-            <button id="copyBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Copier</button>
+            <button id="prevJsonBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md bg-sky-500 text-slate-950">JSON Popina</button>
+            <button id="prevCsvBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border">CSV Excel (;)</button>
+            <button id="copyBtn" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border">Copier</button>
           </div>
         </div>
-        <pre id="codePreview" class="bg-slate-900 text-slate-100 p-4 text-xs font-mono overflow-auto max-h-72 leading-relaxed"></pre>
+        <pre id="codePreview" class="bg-[#060a14] text-slate-200 p-4 text-xs font-mono overflow-auto max-h-72 leading-relaxed"></pre>
       </div>
     </section>
 
   </main>
 
   <script>
-    // URL du relais Cloudflare Worker sécurisé (cache la clé API Gemini)
     const WORKER_URL = "https://flyer-proxy.samy-bousebsi.workers.dev/";
 
-    // Configure PDF.js worker
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Popina Tax UUIDs matching reference file
     const TAX_IDS = {
       '10': '78de92d2-57ce-4998-8faf-364a806052ec',
       '20': 'A58D3A44-34B1-46FC-8481-8101542DA4DE',
       '5.5': '3515EF97-8B72-4AEF-A3EF-8954E240D11A'
     };
-
-    const PLACE_IDS = {
-      'Bar': 'CBC89272-5DC4-4E60-B2E4-A0650E41822F',
-      'Cuisine': '5F6F94EC-19FE-44DA-B5AF-89894AC340E4'
-    };
-
-    let items = [];
-    let previewFormat = 'json';
-    let lastImageDataUrl = null;
-
-    // DOM elements
-    const shopNameEl = document.getElementById('shopName');
-    const itemsBody = document.getElementById('itemsBody');
-    const selectedCount = document.getElementById('selectedCount');
-    const codePreview = document.getElementById('codePreview');
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const fileStatus = document.getElementById('fileStatus');
-    const previewImg = document.getElementById('previewImg');
-    const fileNameEl = document.getElementById('fileName');
-    const progressBar = document.getElementById('progressBar');
-    const progressText = document.getElementById('progressText');
-
-    // Tabs
-    const tabFile = document.getElementById('tabFile');
-    const tabManual = document.getElementById('tabManual');
-    const panelFile = document.getElementById('panelFile');
-    const panelManual = document.getElementById('panelManual');
-
-    tabFile.addEventListener('click', () => {
-      tabFile.className = 'px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm';
-      tabManual.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
-      panelFile.classList.remove('hidden');
-      panelManual.classList.add('hidden');
-    });
-
-    tabManual.addEventListener('click', () => {
-      tabManual.className = 'px-3 py-1.5 rounded-lg bg-white text-blue-600 shadow-sm';
-      tabFile.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
-      panelManual.classList.remove('hidden');
-      panelFile.classList.add('hidden');
-    });
 
     function uuid() {
       return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -267,22 +433,143 @@
       });
     }
 
+    // State
+    let items = [];
+    let historyStack = [];
+    let places = [
+      { id: '5F6F94EC-19FE-44DA-B5AF-89894AC340E4', name: 'Cuisine' },
+      { id: 'CBC89272-5DC4-4E60-B2E4-A0650E41822F', name: 'Bar' }
+    ];
+    let condiments = [
+      { id: uuid(), name: 'Cuisson', mandatory: true, multiple: false, options: ['Bleu', 'Saignant', 'À point', 'Bien cuit'] },
+      { id: uuid(), name: 'Sirops', mandatory: true, multiple: false, options: ['Grenadine', 'Menthe', 'Fraise', 'Citron', 'Violette'] }
+    ];
+    let previewFormat = 'json';
+    let lastImageDataUrl = null;
+
+    // Shop Info persistence
+    const shopFieldIds = ['shopName', 'shopSiret', 'shopTva', 'shopNaf', 'shopAddress', 'shopZip', 'shopCity', 'shopPhone', 'shopManagerCode'];
+    const shopCheckIds = ['roomDirect', 'roomTable', 'roomTakeaway'];
+
+    function loadShopInfo() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('prog_flyers_shop') || '{}');
+        shopFieldIds.forEach(id => { if (saved[id] !== undefined) document.getElementById(id).value = saved[id]; });
+        shopCheckIds.forEach(id => { if (saved[id] !== undefined) document.getElementById(id).checked = saved[id]; });
+      } catch (e) {}
+    }
+
+    function saveShopInfo() {
+      const data = {};
+      shopFieldIds.forEach(id => data[id] = document.getElementById(id).value);
+      shopCheckIds.forEach(id => data[id] = document.getElementById(id).checked);
+      localStorage.setItem('prog_flyers_shop', JSON.stringify(data));
+      updateCountsAndPreview();
+    }
+
+    shopFieldIds.forEach(id => document.getElementById(id).addEventListener('input', saveShopInfo));
+    shopCheckIds.forEach(id => document.getElementById(id).addEventListener('change', saveShopInfo));
+
+    document.getElementById('clearShopBtn').addEventListener('click', () => {
+      shopFieldIds.forEach(id => document.getElementById(id).value = id === 'shopManagerCode' ? '0000' : '');
+      document.getElementById('roomDirect').checked = true;
+      document.getElementById('roomTable').checked = true;
+      document.getElementById('roomTakeaway').checked = false;
+      localStorage.removeItem('prog_flyers_shop');
+      updateCountsAndPreview();
+    });
+
+    // Generate French VAT number from SIREN (first 9 digits of SIRET)
+    document.getElementById('genTvaBtn').addEventListener('click', () => {
+      const raw = document.getElementById('shopSiret').value.replace(/\D/g, '');
+      if (raw.length < 9) {
+        alert('Veuillez saisir au moins les 9 chiffres du SIREN (ou 14 chiffres du SIRET) pour générer le N° de TVA.');
+        return;
+      }
+      const siren = raw.slice(0, 9);
+      const key = (12 + 3 * (parseInt(siren, 10) % 97)) % 97;
+      document.getElementById('shopTva').value = `FR${String(key).padStart(2, '0')}${siren}`;
+      saveShopInfo();
+    });
+
+    // Toggle Shop section
+    document.getElementById('toggleShopSection').addEventListener('click', () => {
+      const body = document.getElementById('shopBody');
+      const chev = document.getElementById('shopChevron');
+      body.classList.toggle('hidden');
+      chev.classList.toggle('-rotate-90');
+    });
+
+    // Import tabs
+    const tabFile = document.getElementById('tabFile');
+    const tabManual = document.getElementById('tabManual');
+    tabFile.addEventListener('click', () => {
+      tabFile.className = 'px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950';
+      tabManual.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white';
+      document.getElementById('panelFile').classList.remove('hidden');
+      document.getElementById('panelManual').classList.add('hidden');
+    });
+    tabManual.addEventListener('click', () => {
+      tabManual.className = 'px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950';
+      tabFile.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white';
+      document.getElementById('panelManual').classList.remove('hidden');
+      document.getElementById('panelFile').classList.add('hidden');
+    });
+
+    // Sub-tabs (Articles / Condiments / Pôles)
+    const subTabs = [
+      { btn: 'subTabArticles', panel: 'subPanelArticles' },
+      { btn: 'subTabCondiments', panel: 'subPanelCondiments' },
+      { btn: 'subTabPlaces', panel: 'subPanelPlaces' }
+    ];
+    subTabs.forEach(t => {
+      document.getElementById(t.btn).addEventListener('click', () => {
+        subTabs.forEach(o => {
+          document.getElementById(o.btn).className = 'pb-3 text-sm font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent whitespace-nowrap';
+          document.getElementById(o.panel).classList.add('hidden');
+        });
+        document.getElementById(t.btn).className = 'pb-3 text-sm font-semibold text-emerald-400 border-b-2 border-emerald-400 whitespace-nowrap';
+        document.getElementById(t.panel).classList.remove('hidden');
+      });
+    });
+
+    // History (Undo)
+    function pushHistory() {
+      historyStack.push(JSON.stringify(items));
+      if (historyStack.length > 25) historyStack.shift();
+      document.getElementById('undoBtn').disabled = historyStack.length === 0;
+    }
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (historyStack.length === 0) return;
+      items = JSON.parse(historyStack.pop());
+      document.getElementById('undoBtn').disabled = historyStack.length === 0;
+      refreshAll();
+    });
+
+    // Helpers
     function guessTvaAndPlace(name, cat) {
       const txt = `${cat} ${name}`.toLowerCase();
       const isAlcohol = /(bière|biere|vin|rosé|rose|rouge|blanc|spritz|cocktail|aperitif|apéritif|whisky|rhum|vodka|kir|champagne|prosecco|pression|alcool)/i.test(txt);
       const isDrink = isAlcohol || /(boisson|eau|coca|cola|fanta|sprite|oasis|orangina|ice tea|jus|sirop|café|cafe|expresso|the|thé|chocolat chaud|limonade|soda)/i.test(txt);
       return {
         tva: isAlcohol ? '20' : '10',
-        place: isDrink ? 'Bar' : 'Cuisine'
+        places: isDrink ? ['Bar'] : ['Cuisine']
       };
     }
 
-    function setProgress(pct, msg) {
-      progressBar.style.width = `${pct}%`;
-      progressText.textContent = msg;
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
 
-    // Drag & Drop
+    function setProgress(pct, msg) {
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressText').textContent = msg;
+    }
+
+    // File Upload
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
     dropZone.addEventListener('click', () => fileInput.click());
     dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
     dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
@@ -294,36 +581,32 @@
     fileInput.addEventListener('change', e => {
       if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
     });
-
     document.getElementById('reanalyzeBtn').addEventListener('click', () => {
       if (lastImageDataUrl) runExtraction(lastImageDataUrl);
     });
 
     async function handleFile(file) {
-      fileStatus.classList.remove('hidden');
-      fileNameEl.textContent = file.name;
+      document.getElementById('fileStatus').classList.remove('hidden');
+      document.getElementById('fileName').textContent = file.name;
       setProgress(10, 'Préparation du fichier...');
-
       try {
         if (file.type === 'application/pdf') {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const ab = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
           const page = await pdf.getPage(1);
-          const viewport = page.getViewport({ scale: 2.0 });
+          const vp = page.getViewport({ scale: 2.0 });
           const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
           lastImageDataUrl = canvas.toDataURL('image/png');
         } else {
           lastImageDataUrl = await readAsResizedDataUrl(file, 1600);
         }
-        previewImg.src = lastImageDataUrl;
+        document.getElementById('previewImg').src = lastImageDataUrl;
         await runExtraction(lastImageDataUrl);
       } catch (err) {
-        console.error(err);
-        setProgress(0, 'Erreur lors du chargement du fichier : ' + err.message);
+        setProgress(0, 'Erreur lors du chargement : ' + err.message);
       }
     }
 
@@ -335,15 +618,14 @@
           img.onload = () => {
             let { width, height } = img;
             if (width > maxDim || height > maxDim) {
-              const scale = maxDim / Math.max(width, height);
-              width = Math.round(width * scale);
-              height = Math.round(height * scale);
+              const s = maxDim / Math.max(width, height);
+              width = Math.round(width * s);
+              height = Math.round(height * s);
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.9));
+            const c = document.createElement('canvas');
+            c.width = width; c.height = height;
+            c.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(c.toDataURL('image/jpeg', 0.9));
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -355,11 +637,8 @@
 
     async function runExtraction(dataUrl) {
       const engine = document.querySelector('input[name="engine"]:checked').value;
-      if (engine === 'gemini') {
-        await extractWithWorker(dataUrl);
-      } else {
-        await extractWithTesseract(dataUrl);
-      }
+      if (engine === 'gemini') await extractWithWorker(dataUrl);
+      else await extractWithTesseract(dataUrl);
     }
 
     async function extractWithWorker(dataUrl) {
@@ -367,56 +646,48 @@
       try {
         const base64Data = dataUrl.split(',')[1];
         const mimeType = dataUrl.split(';')[0].split(':')[1];
-
         const resp = await fetch(WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ imageBase64: base64Data, mimeType })
         });
-
         const parsed = await resp.json();
-        if (!resp.ok) {
-          throw new Error(parsed.error || `HTTP ${resp.status}`);
-        }
+        if (!resp.ok) throw new Error(parsed.error || `HTTP ${resp.status}`);
 
+        pushHistory();
         items = parsed.map(p => {
           const cat = (p.category || 'GÉNÉRAL').toString().trim().toUpperCase();
           const name = (p.name || '').toString().trim();
           const price = parseFloat(p.price) || 0;
-          const guess = guessTvaAndPlace(name, cat);
+          const g = guessTvaAndPlace(name, cat);
           return {
-            id: uuid(),
-            included: true,
-            category: cat,
-            name,
-            price,
-            tva: guess.tva,
-            place: guess.place
+            id: uuid(), included: true,
+            group: cat, family: cat, name,
+            price, priceTakeaway: price,
+            tva: g.tva, places: g.places
           };
         }).filter(it => it.name && it.price >= 0);
 
         setProgress(100, `Extraction IA terminée : ${items.length} article(s) détecté(s) ! Vérifiez ci-dessous.`);
-        renderTable();
+        refreshAll();
       } catch (err) {
-        console.error(err);
         setProgress(0, 'Erreur IA Vision : ' + err.message);
       }
     }
 
     async function extractWithTesseract(dataUrl) {
-      setProgress(20, 'Initialisation de Tesseract OCR (français)...');
+      setProgress(20, 'Initialisation de Tesseract OCR...');
       try {
         const result = await Tesseract.recognize(dataUrl, 'fra', {
           logger: m => {
             if (m.status === 'recognizing text') {
-              setProgress(20 + Math.round(m.progress * 70), `Lecture OCR en cours (${Math.round(m.progress * 100)}%)...`);
+              setProgress(20 + Math.round(m.progress * 70), `Lecture OCR (${Math.round(m.progress * 100)}%)...`);
             }
           }
         });
         parseRawText(result.data.text);
-        setProgress(100, `OCR terminé : ${items.length} article(s) trouvé(s). Corrigez si besoin ci-dessous.`);
+        setProgress(100, `OCR terminé : ${items.length} article(s) trouvé(s).`);
       } catch (err) {
-        console.error(err);
         setProgress(0, 'Erreur OCR : ' + err.message);
       }
     }
@@ -430,65 +701,108 @@
       let currentCat = 'GÉNÉRAL';
       const newItems = [];
       const priceRegex = /(\d{1,4}[.,]\d{2})\s*€?/;
-
       for (const line of lines) {
         const m = line.match(priceRegex);
         if (m) {
           const price = parseFloat(m[1].replace(',', '.'));
-          let name = line.slice(0, m.index).replace(/[.·_•…]{2,}/g, ' ').replace(/\bd[eèé]s\b/gi, '').trim();
-          name = name.replace(/^[-–•\s]+|[-–•\s]+$/g, '');
+          let name = line.slice(0, m.index).replace(/[.·_•…]{2,}/g, ' ').replace(/\bd[eèé]s\b/gi, '').trim().replace(/^[-–•\s]+|[-–•\s]+$/g, '');
           if (name.length >= 2 && !isNaN(price)) {
-            const guess = guessTvaAndPlace(name, currentCat);
-            newItems.push({ id: uuid(), included: true, category: currentCat, name, price, tva: guess.tva, place: guess.place });
+            const g = guessTvaAndPlace(name, currentCat);
+            newItems.push({ id: uuid(), included: true, group: currentCat, family: currentCat, name, price, priceTakeaway: price, tva: g.tva, places: g.places });
           }
         } else if (line.length >= 3 && line.length <= 36 && /^[A-ZÀ-Ÿ0-9\s'’&/-]+$/.test(line)) {
           currentCat = line.trim().toUpperCase();
         }
       }
+      pushHistory();
       items = newItems;
-      renderTable();
+      refreshAll();
     }
 
-    // Table rendering
+    // Filtering
+    function getFilteredItemsWithIndex() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fg = document.getElementById('filterGroup').value;
+      const ff = document.getElementById('filterFamily').value;
+      const fs = document.getElementById('filterStatus').value;
+
+      return items.map((item, index) => ({ item, index })).filter(({ item }) => {
+        if (q && !`${item.name} ${item.group} ${item.family}`.toLowerCase().includes(q)) return false;
+        if (fg && item.group !== fg) return false;
+        if (ff && item.family !== ff) return false;
+        if (fs === 'included' && !item.included) return false;
+        if (fs === 'excluded' && item.included) return false;
+        if (fs === 'noprice' && item.price > 0) return false;
+        return true;
+      });
+    }
+
+    ['searchInput', 'filterGroup', 'filterFamily', 'filterStatus'].forEach(id => {
+      document.getElementById(id).addEventListener(id === 'searchInput' ? 'input' : 'change', renderTable);
+    });
+
+    function updateFilterOptions() {
+      const gSel = document.getElementById('filterGroup');
+      const fSel = document.getElementById('filterFamily');
+      const prevG = gSel.value, prevF = fSel.value;
+
+      const groups = [...new Set(items.map(i => i.group).filter(Boolean))].sort();
+      const families = [...new Set(items.map(i => i.family).filter(Boolean))].sort();
+
+      gSel.innerHTML = `<option value="">Tous les groupes</option>` + groups.map(g => `<option value="${escapeHtml(g)}" ${g === prevG ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
+      fSel.innerHTML = `<option value="">Toutes les familles</option>` + families.map(f => `<option value="${escapeHtml(f)}" ${f === prevF ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('');
+
+      const bulkPlace = document.getElementById('bulkPlace');
+      const prevP = bulkPlace.value;
+      bulkPlace.innerHTML = places.map(p => `<option value="${escapeHtml(p.name)}" ${p.name === prevP ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+    }
+
+    // Render Table
     function renderTable() {
-      if (items.length === 0) {
-        itemsBody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400 text-sm">Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».</td></tr>`;
+      const filtered = getFilteredItemsWithIndex();
+      document.getElementById('filteredCount').textContent = `${filtered.length} / ${items.length} ligne(s) affichée(s)`;
+
+      const tbody = document.getElementById('itemsBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-500 text-sm">${items.length === 0 ? 'Aucun article pour le moment. Importez un flyer ou cliquez sur « Charger des exemples ».' : 'Aucun article ne correspond aux filtres.'}</td></tr>`;
         updateCountsAndPreview();
         return;
       }
 
-      itemsBody.innerHTML = items.map((it, idx) => `
-        <tr class="hover:bg-slate-50/80 ${it.included ? '' : 'opacity-50'}">
+      tbody.innerHTML = filtered.map(({ item: it, index: idx }) => `
+        <tr class="hover:bg-slate-800/40 ${it.included ? '' : 'opacity-45'}">
           <td class="px-3 py-2 text-center">
-            <input type="checkbox" ${it.included ? 'checked' : ''} onchange="updateItem(${idx}, 'included', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer" />
+            <input type="checkbox" ${it.included ? 'checked' : ''} onchange="updateItem(${idx}, 'included', this.checked)" class="w-4 h-4 accent-sky-400 cursor-pointer" />
           </td>
-          <td class="px-2 py-2">
-            <input type="text" value="${escapeHtml(it.category)}" onchange="updateItem(${idx}, 'category', this.value)"
-                   class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <td class="px-1.5 py-1.5">
+            <input type="text" value="${escapeHtml(it.group)}" onchange="updateItem(${idx}, 'group', this.value)" class="input-dark w-full px-2 py-1.5 text-xs font-semibold border rounded-lg" />
           </td>
-          <td class="px-2 py-2">
-            <input type="text" value="${escapeHtml(it.name)}" onchange="updateItem(${idx}, 'name', this.value)"
-                   class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <td class="px-1.5 py-1.5">
+            <input type="text" value="${escapeHtml(it.family)}" onchange="updateItem(${idx}, 'family', this.value)" class="input-dark w-full px-2 py-1.5 text-xs border rounded-lg" />
           </td>
-          <td class="px-2 py-2">
-            <input type="number" step="0.01" min="0" value="${Number(it.price).toFixed(2)}" onchange="updateItem(${idx}, 'price', parseFloat(this.value) || 0)"
-                   class="w-full px-2.5 py-1.5 text-xs text-right font-mono font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <td class="px-1.5 py-1.5">
+            <input type="text" value="${escapeHtml(it.name)}" onchange="updateItem(${idx}, 'name', this.value)" class="input-dark w-full px-2 py-1.5 text-xs border rounded-lg" />
           </td>
-          <td class="px-2 py-2">
-            <select onchange="updateItem(${idx}, 'tva', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <td class="px-1.5 py-1.5">
+            <input type="number" step="0.01" min="0" value="${Number(it.price).toFixed(2)}" onchange="updateItem(${idx}, 'price', parseFloat(this.value) || 0)" class="input-dark w-full px-2 py-1.5 text-xs text-right font-mono font-semibold border rounded-lg" />
+          </td>
+          <td class="px-1.5 py-1.5">
+            <input type="number" step="0.01" min="0" value="${Number(it.priceTakeaway).toFixed(2)}" onchange="updateItem(${idx}, 'priceTakeaway', parseFloat(this.value) || 0)" class="input-dark w-full px-2 py-1.5 text-xs text-right font-mono border rounded-lg" />
+          </td>
+          <td class="px-1.5 py-1.5">
+            <select onchange="updateItem(${idx}, 'tva', this.value)" class="input-dark w-full px-2 py-1.5 text-xs border rounded-lg">
               <option value="10" ${it.tva === '10' ? 'selected' : ''}>10%</option>
               <option value="20" ${it.tva === '20' ? 'selected' : ''}>20%</option>
               <option value="5.5" ${it.tva === '5.5' ? 'selected' : ''}>5,5%</option>
             </select>
           </td>
-          <td class="px-2 py-2">
-            <select onchange="updateItem(${idx}, 'place', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="Cuisine" ${it.place === 'Cuisine' ? 'selected' : ''}>Cuisine</option>
-              <option value="Bar" ${it.place === 'Bar' ? 'selected' : ''}>Bar</option>
-            </select>
+          <td class="px-1.5 py-1.5">
+            <div class="flex flex-wrap gap-1">
+              ${it.places.length === 0 ? '<span class="text-[11px] text-slate-500">Aucun</span>' : it.places.map(p => `<span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] text-slate-200">${escapeHtml(p)}</span>`).join('')}
+            </div>
           </td>
-          <td class="px-3 py-2 text-center">
-            <button type="button" onclick="removeItem(${idx})" class="text-slate-400 hover:text-rose-600 transition" title="Supprimer">
+          <td class="px-2 py-2 text-center">
+            <button type="button" onclick="removeItem(${idx})" class="text-slate-500 hover:text-rose-400 transition" title="Supprimer">
               <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
@@ -500,113 +814,257 @@
       updateCountsAndPreview();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
-
     window.updateItem = (idx, field, val) => {
+      pushHistory();
       items[idx][field] = val;
-      if (field === 'included') renderTable();
-      else updateCountsAndPreview();
+      if (field === 'group' || field === 'family') updateFilterOptions();
+      renderTable();
     };
 
     window.removeItem = idx => {
+      pushHistory();
       items.splice(idx, 1);
-      renderTable();
+      refreshAll();
     };
 
+    document.getElementById('checkAllFiltered').addEventListener('change', e => {
+      const filtered = getFilteredItemsWithIndex();
+      if (filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => items[index].included = e.target.checked);
+      renderTable();
+    });
+
     document.getElementById('addRowBtn').addEventListener('click', () => {
-      items.unshift({ id: uuid(), included: true, category: 'GÉNÉRAL', name: 'Nouvel article', price: 0, tva: '10', place: 'Cuisine' });
-      renderTable();
+      pushHistory();
+      items.unshift({
+        id: uuid(), included: true,
+        group: document.getElementById('filterGroup').value || 'GÉNÉRAL',
+        family: document.getElementById('filterFamily').value || 'GÉNÉRAL',
+        name: 'Nouvel article', price: 0, priceTakeaway: 0, tva: '10',
+        places: places[0] ? [places[0].name] : []
+      });
+      refreshAll();
     });
 
-    document.getElementById('clearBtn').addEventListener('click', () => {
+    document.getElementById('mergeDupBtn').addEventListener('click', () => {
+      pushHistory();
+      const seen = new Set();
+      const before = items.length;
+      items = items.filter(it => {
+        const key = `${it.name.trim().toLowerCase()}|${it.group.trim().toLowerCase()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      refreshAll();
+      alert(`${before - items.length} doublon(s) fusionné(s).`);
+    });
+
+    document.getElementById('clearItemsBtn').addEventListener('click', () => {
+      if (items.length === 0) return;
+      pushHistory();
       items = [];
-      renderTable();
-    });
-
-    document.getElementById('toggleAllBtn').addEventListener('click', () => {
-      const anyChecked = items.some(i => i.included);
-      items.forEach(i => i.included = !anyChecked);
-      document.getElementById('toggleAllBtn').textContent = anyChecked ? 'Tout sélectionner' : 'Tout désélectionner';
-      renderTable();
+      refreshAll();
     });
 
     document.getElementById('loadExamplesBtn').addEventListener('click', () => {
+      pushHistory();
       items = [
-        { id: uuid(), included: true, category: 'BOISSONS CHAUDES', name: 'Café', price: 2.10, tva: '10', place: 'Bar' },
-        { id: uuid(), included: true, category: 'BOISSONS CHAUDES', name: 'Double Café', price: 4.10, tva: '10', place: 'Bar' },
-        { id: uuid(), included: true, category: 'BOISSONS CHAUDES', name: 'Thé', price: 3.50, tva: '10', place: 'Bar' },
-        { id: uuid(), included: true, category: 'FORMULES', name: 'FORM SALADE+DESSERT', price: 13.90, tva: '10', place: 'Cuisine' },
-        { id: uuid(), included: true, category: 'VINS', name: 'Verre Rouge', price: 3.90, tva: '20', place: 'Bar' }
+        { id: uuid(), included: true, group: 'BOISSONS CHAUDES', family: 'BOISSONS CHAUDES', name: 'Café', price: 2.10, priceTakeaway: 2.10, tva: '10', places: ['Bar'] },
+        { id: uuid(), included: true, group: 'BOISSONS CHAUDES', family: 'BOISSONS CHAUDES', name: 'Double Café', price: 4.10, priceTakeaway: 4.10, tva: '10', places: ['Bar'] },
+        { id: uuid(), included: true, group: 'FORMULES', family: 'FORMULES', name: 'FORM SALADE+DESSERT', price: 13.90, priceTakeaway: 13.90, tva: '10', places: ['Cuisine'] },
+        { id: uuid(), included: true, group: 'VINS', family: 'VINS', name: 'Verre Rouge', price: 3.90, priceTakeaway: 3.50, tva: '20', places: ['Bar'] }
       ];
+      refreshAll();
+    });
+
+    // Bulk Actions
+    document.getElementById('applyBulkTva').addEventListener('click', () => {
+      const tva = document.getElementById('bulkTva').value;
+      const filtered = getFilteredItemsWithIndex();
+      if (!tva || filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => items[index].tva = tva);
       renderTable();
     });
 
-    shopNameEl.addEventListener('input', updateCountsAndPreview);
+    document.getElementById('bulkPlaceAssign').addEventListener('click', () => {
+      const p = document.getElementById('bulkPlace').value;
+      const filtered = getFilteredItemsWithIndex();
+      if (!p || filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => {
+        if (!items[index].places.includes(p)) items[index].places.push(p);
+      });
+      renderTable();
+    });
 
-    function getActiveItems() {
-      return items.filter(i => i.included);
+    document.getElementById('bulkPlaceRemove').addEventListener('click', () => {
+      const p = document.getElementById('bulkPlace').value;
+      const filtered = getFilteredItemsWithIndex();
+      if (!p || filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => {
+        items[index].places = items[index].places.filter(x => x !== p);
+      });
+      renderTable();
+    });
+
+    document.getElementById('bulkPlaceReplace').addEventListener('click', () => {
+      const p = document.getElementById('bulkPlace').value;
+      const filtered = getFilteredItemsWithIndex();
+      if (!p || filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => items[index].places = [p]);
+      renderTable();
+    });
+
+    document.getElementById('applyBulkPrice').addEventListener('click', () => {
+      const mode = document.getElementById('bulkPriceMode').value;
+      const val = parseFloat(document.getElementById('bulkPriceVal').value);
+      const target = document.getElementById('bulkPriceTarget').value;
+      const filtered = getFilteredItemsWithIndex();
+      if (isNaN(val) || filtered.length === 0) return;
+      pushHistory();
+      const applyVal = (cur) => {
+        if (mode === 'pct') return Math.max(0, +(cur * (1 + val / 100)).toFixed(2));
+        if (mode === 'abs') return Math.max(0, +(cur + val).toFixed(2));
+        return Math.max(0, +val.toFixed(2));
+      };
+      filtered.forEach(({ index }) => {
+        if (target === 'both' || target === 'onsite') items[index].price = applyVal(items[index].price);
+        if (target === 'both' || target === 'takeaway') items[index].priceTakeaway = applyVal(items[index].priceTakeaway);
+      });
+      renderTable();
+    });
+
+    document.getElementById('applyBulkMove').addEventListener('click', () => {
+      const ng = document.getElementById('bulkMoveGroup').value.trim().toUpperCase();
+      const nf = document.getElementById('bulkMoveFamily').value.trim().toUpperCase();
+      const filtered = getFilteredItemsWithIndex();
+      if ((!ng && !nf) || filtered.length === 0) return;
+      pushHistory();
+      filtered.forEach(({ index }) => {
+        if (ng) items[index].group = ng;
+        if (nf) items[index].family = nf;
+      });
+      document.getElementById('bulkMoveGroup').value = '';
+      document.getElementById('bulkMoveFamily').value = '';
+      refreshAll();
+    });
+
+    // Render Places
+    function renderPlaces() {
+      const container = document.getElementById('placesList');
+      container.innerHTML = places.map((p, i) => `
+        <div class="bg-[#0b1120] border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold text-white">${escapeHtml(p.name)}</p>
+            <p class="text-[11px] text-slate-500 font-mono truncate max-w-[180px]">${p.id}</p>
+          </div>
+          <button type="button" onclick="removePlace(${i})" class="text-slate-500 hover:text-rose-400 text-xs font-semibold">Suppr.</button>
+        </div>
+      `).join('');
+      updateFilterOptions();
     }
 
-    // Build exact CSV matching Excel semicolon format
+    document.getElementById('addPlaceBtn').addEventListener('click', () => {
+      const name = document.getElementById('newPlaceName').value.trim();
+      if (!name || places.some(p => p.name.toLowerCase() === name.toLowerCase())) return;
+      places.push({ id: uuid(), name });
+      document.getElementById('newPlaceName').value = '';
+      renderPlaces();
+      updateCountsAndPreview();
+    });
+
+    window.removePlace = (i) => {
+      const removed = places[i].name;
+      places.splice(i, 1);
+      items.forEach(it => it.places = it.places.filter(x => x !== removed));
+      renderPlaces();
+      renderTable();
+    };
+
+    // Render Condiments
+    function renderCondiments() {
+      const c = document.getElementById('condimentsList');
+      c.innerHTML = condiments.map((list, i) => `
+        <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" value="${escapeHtml(list.name)}" onchange="condiments[${i}].name=this.value;updateCountsAndPreview()"
+                   class="input-dark px-2 py-1 text-sm font-bold border rounded-lg w-full" />
+            <button type="button" onclick="condiments.splice(${i},1);renderCondiments();updateCountsAndPreview()" class="text-slate-500 hover:text-rose-400 text-xs">Suppr.</button>
+          </div>
+          <div class="flex gap-3 text-xs text-slate-400">
+            <label class="flex items-center gap-1"><input type="checkbox" ${list.mandatory ? 'checked' : ''} onchange="condiments[${i}].mandatory=this.checked;updateCountsAndPreview()" class="accent-sky-400" /> Obligatoire</label>
+            <label class="flex items-center gap-1"><input type="checkbox" ${list.multiple ? 'checked' : ''} onchange="condiments[${i}].multiple=this.checked;updateCountsAndPreview()" class="accent-sky-400" /> Choix multiple</label>
+          </div>
+          <textarea rows="3" onchange="condiments[${i}].options=this.value.split('\\n').map(s=>s.trim()).filter(Boolean);updateCountsAndPreview()"
+                    class="input-dark w-full p-2 text-xs border rounded-lg font-mono" placeholder="Une option par ligne">${escapeHtml(list.options.join('\n'))}</textarea>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('addCondimentBtn').addEventListener('click', () => {
+      condiments.push({ id: uuid(), name: 'Nouvelle liste', mandatory: true, multiple: false, options: ['Option 1', 'Option 2'] });
+      renderCondiments();
+      updateCountsAndPreview();
+    });
+
+    function refreshAll() {
+      updateFilterOptions();
+      renderTable();
+    }
+
+    // Build CSV
     function buildCsv() {
       const header = '#PLU;GROUP;DEPT;DESCRIPTION;LONG_DESCRIPTION;KP_PLU_NOTES;PRICE_1;PRICE_2;PRICE_3;PRICE_4;PRICE_5;PRICE_6;BARCODE;PREFERED;ON_TDE';
-      const rows = getActiveItems().map(it => {
-        const group = (it.category || 'GENERAL').toString().trim().toUpperCase().replace(/;/g, ' ');
-        const desc = (it.name || '').toString().trim().replace(/;/g, ' ');
-        const cents = Math.round((parseFloat(it.price) || 0) * 100);
-        return ['', group, group, desc, '', '', cents, cents, '', '', '', '', '', '', ''].join(';');
+      const rows = items.filter(i => i.included).map(it => {
+        const g = (it.group || 'GENERAL').trim().toUpperCase().replace(/;/g, ' ');
+        const f = (it.family || g).trim().toUpperCase().replace(/;/g, ' ');
+        const d = (it.name || '').trim().replace(/;/g, ' ');
+        const p1 = Math.round((parseFloat(it.price) || 0) * 100);
+        const p2 = Math.round((parseFloat(it.priceTakeaway) || 0) * 100);
+        return ['', g, f, d, '', '', p1, p2, '', '', '', '', '', '', ''].join(';');
       });
       return [header, ...rows].join('\r\n');
     }
 
-    // Build exact Popina JSON
+    // Build Popina JSON
     function buildPopinaJson() {
-      const active = getActiveItems();
+      const active = items.filter(i => i.included);
       const now = new Date().toISOString().slice(0, 19) + '+01:00';
-      const shopName = shopNameEl.value.trim() || 'MON COMMERCE';
+      const shopName = document.getElementById('shopName').value.trim() || 'MON COMMERCE';
+      const siret = document.getElementById('shopSiret').value.trim();
+      const tva = document.getElementById('shopTva').value.trim();
+      const naf = document.getElementById('shopNaf').value.trim();
+      const managerCode = document.getElementById('shopManagerCode').value.trim() || '0000';
 
-      const catNames = [...new Set(active.map(i => i.category.trim() || 'Général'))];
+      const catNames = [...new Set(active.map(i => (i.group || 'Général').trim()))];
       const macroCats = catNames.map((name, index) => ({
-        client_id: uuid(),
-        name,
-        index,
-        color: index % 8,
-        image: 'mainCourse',
-        preparation_step_index: null,
-        number_of_categories: 8
+        client_id: uuid(), name, index, color: index % 8, image: 'mainCourse', preparation_step_index: null, number_of_categories: 8
       }));
       const catMap = Object.fromEntries(macroCats.map(m => [m.name, m.client_id]));
 
-      const barItems = [];
-      const kitchenItems = [];
+      const placeItemMap = Object.fromEntries(places.map(p => [p.name, []]));
       const jsonItems = active.map(it => {
         const itemId = it.id || uuid();
-        if (it.place === 'Bar') barItems.push(itemId);
-        else kitchenItems.push(itemId);
+        it.places.forEach(pName => { if (placeItemMap[pName]) placeItemMap[pName].push(itemId); });
         return {
           name: it.name,
           client_id: itemId,
           modular_price: false,
-          preparation_step_index: it.place === 'Bar' ? 0 : -1,
-          screen_name: null,
-          kitchen_name: null,
-          sku: null,
-          date_creation: now,
-          barcode: null,
-          is_weight_price: false,
-          kilo_price: 0.0,
-          item_is_limodade: false,
-          option_categories: [],
+          preparation_step_index: -1,
+          screen_name: null, kitchen_name: null, sku: null, date_creation: now, barcode: null,
+          is_weight_price: false, kilo_price: 0.0, item_is_limodade: false, option_categories: [],
           prices: [{
-            client_id: uuid(),
-            name: null,
+            client_id: uuid(), name: null,
             amount: Math.round((parseFloat(it.price) || 0) * 100),
             price_type: 0,
             tax: { client_id: TAX_IDS[it.tva] || TAX_IDS['10'] }
           }],
-          macro_category: { client_id: catMap[it.category.trim() || 'Général'] },
+          macro_category: { client_id: catMap[(it.group || 'Général').trim()] },
           shared_option_categories: []
         };
       });
@@ -614,97 +1072,105 @@
       const categories = macroCats.map(mc => {
         const catItems = jsonItems.filter(ji => ji.macro_category.client_id === mc.client_id);
         return {
-          client_id: uuid(),
-          name: mc.name,
-          index: 0,
-          number_of_columns: 2,
-          number_of_lines: 8,
+          client_id: uuid(), name: mc.name, index: 0, number_of_columns: 2, number_of_lines: 8,
           positions: catItems.map((ci, idx) => ({
-            client_id: uuid(),
-            highlight_level: 0,
-            brightness_level: 0,
-            alternate_color: -1,
-            index: idx,
-            item: { client_id: ci.client_id }
+            client_id: uuid(), highlight_level: 0, brightness_level: 0, alternate_color: -1, index: idx, item: { client_id: ci.client_id }
           })),
           macro_category: { client_id: mc.client_id }
         };
       });
 
+      const rooms = [
+        { client_id: uuid(), name: 'Salle 1', type: 0, price_type: 0, index: 1, enabled: document.getElementById('roomTable').checked, tables: [] },
+        { client_id: uuid(), name: 'Comptoir', type: 1, price_type: 2, index: 2, enabled: document.getElementById('roomDirect').checked, tables: [] },
+        { client_id: uuid(), name: 'A emporter', type: 2, price_type: 3, index: 3, enabled: document.getElementById('roomTakeaway').checked, tables: [] }
+      ];
+
       return JSON.stringify({
         name: shopName,
         locale: 'fr_FR',
         last_update: now,
-        next_avoir_number: 0,
         ticket_name: shopName,
+        ticket_address: document.getElementById('shopAddress').value.trim(),
+        ticket_company: siret ? ` Num Siret : ${siret} ` : '',
+        ticket_phone: document.getElementById('shopPhone').value.trim(),
+        ticket_zip: document.getElementById('shopZip').value.trim(),
+        ticket_city: document.getElementById('shopCity').value.trim(),
+        ticket_country: 'FRANCE',
+        ticket_naf: naf ? ` Code NAF : ${naf}` : '',
+        ticket_tva: tva ? ` Num TVA : ${tva}` : '',
         macro_categories: macroCats,
         taxes: [
           { client_id: TAX_IDS['10'], name: 'TVA 10%', percentage: 1000 },
           { client_id: TAX_IDS['20'], name: 'TVA 20%', percentage: 2000 },
           { client_id: TAX_IDS['5.5'], name: 'TVA 5,5%', percentage: 550 }
         ],
+        shared_option_categories: condiments.map((c, idx) => ({
+          client_id: c.id, index: idx, name: c.name, is_mandatory: c.mandatory, is_multiple: c.multiple,
+          options: c.options.map((opt, oi) => ({ client_id: uuid(), index: oi, name: opt, price: 0 }))
+        })),
         items: jsonItems,
-        places: [
-          { client_id: PLACE_IDS['Bar'], name: 'Bar', shloud_print_all_items: false, printer_id: null, should_print_unknown_items: false, items: barItems },
-          { client_id: PLACE_IDS['Cuisine'], name: 'Cuisine', shloud_print_all_items: false, printer_id: null, should_print_unknown_items: false, items: kitchenItems }
-        ],
-        cards: [{ client_id: uuid(), name: 'Carte', categories, selections: [], menus: [] }]
+        places: places.map(p => ({
+          client_id: p.id, name: p.name, shloud_print_all_items: false, printer_id: null, should_print_unknown_items: false,
+          items: placeItemMap[p.name] || []
+        })),
+        cards: [{ client_id: uuid(), name: 'Carte', categories, selections: [], menus: [] }],
+        people: [{ client_id: uuid(), name: 'Gérant', password: managerCode, is_root: true }],
+        rooms
       }, null, 2);
     }
 
     function updateCountsAndPreview() {
-      const count = getActiveItems().length;
-      selectedCount.textContent = `${count} sélectionné(s)`;
-      codePreview.textContent = previewFormat === 'json' ? buildPopinaJson() : buildCsv();
+      const count = items.filter(i => i.included).length;
+      document.getElementById('selectedCount').textContent = count;
+      document.getElementById('codePreview').textContent = previewFormat === 'json' ? buildPopinaJson() : buildCsv();
     }
 
+    // Export Buttons
     const prevJsonBtn = document.getElementById('prevJsonBtn');
     const prevCsvBtn = document.getElementById('prevCsvBtn');
-
     prevJsonBtn.addEventListener('click', () => {
       previewFormat = 'json';
-      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-600 text-white';
-      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
+      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-sky-500 text-slate-950';
+      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border';
       updateCountsAndPreview();
     });
-
     prevCsvBtn.addEventListener('click', () => {
       previewFormat = 'csv';
-      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-600 text-white';
-      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-white border border-slate-300 text-slate-700 hover:bg-slate-100';
+      prevCsvBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950';
+      prevJsonBtn.className = 'text-xs font-semibold px-2.5 py-1 rounded-md btn-dark border';
       updateCountsAndPreview();
     });
-
     document.getElementById('copyBtn').addEventListener('click', () => {
-      navigator.clipboard.writeText(codePreview.textContent);
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = 'Copié !';
-      setTimeout(() => btn.textContent = 'Copier', 1500);
+      navigator.clipboard.writeText(document.getElementById('codePreview').textContent);
+      const b = document.getElementById('copyBtn');
+      b.textContent = 'Copié !';
+      setTimeout(() => b.textContent = 'Copier', 1500);
     });
 
     function triggerDownload(content, filename, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
     }
 
     document.getElementById('downloadJsonBtn').addEventListener('click', () => {
-      const base = (shopNameEl.value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const base = (document.getElementById('shopName').value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
       triggerDownload(buildPopinaJson(), `${base}_popina.json`, 'application/json;charset=utf-8');
     });
 
     document.getElementById('downloadCsvBtn').addEventListener('click', () => {
-      const base = (shopNameEl.value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const base = (document.getElementById('shopName').value.trim() || 'programmation').replace(/[^a-zA-Z0-9_-]/g, '_');
       triggerDownload('\uFEFF' + buildCsv(), `${base}.csv`, 'text/csv;charset=utf-8;');
     });
 
-    // Initial render
+    // Init
+    loadShopInfo();
+    renderPlaces();
+    renderCondiments();
     updateCountsAndPreview();
   </script>
 </body>
